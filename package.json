@@ -60,7 +60,7 @@
     "@types/lodash.merge": "4.6.9",
     "@typescript-eslint/parser": "8.74.0",
     "astro-compress": "2.4.4",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "eslint-plugin-astro": "3.2.3",
     "globals": "17.14.0",
     "js-yaml": "5.5.0",
