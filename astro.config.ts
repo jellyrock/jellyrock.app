@@ -11,14 +11,14 @@ import compress from 'astro-compress';
 import type { AstroIntegration } from 'astro';
 
 import astrowind from './vendor/integration';
-import { fetchAssets, fetchPluginCatalog } from './src/utils/assets';
+import { fetchAssets, fetchPluginCatalog, fetchScreenshots } from './src/utils/assets';
 import { fetchSharedUi } from './src/utils/fetch-shared-ui';
 import { loadCatalog } from './src/data/catalog';
 import { loadPluginCatalog } from './src/data/plugin-catalog';
 
 import { readingTimeRemarkPlugin, responsiveTablesRehypePlugin, lazyImagesRehypePlugin } from './src/utils/frontmatter';
 
-// Fetch JellyRock branding assets, the feature catalogs (the app's and the Companion plugin's) and
+// Fetch JellyRock branding assets, the screenshots, the feature catalogs (the app's and the Companion plugin's) and
 // shared-ui from GitHub at build time, or check the copies from an earlier build are still current
 // (README: Build settings). The catalogs are checked here, before any page builds, so an unusable
 // one fails in seconds.
@@ -26,7 +26,7 @@ const jellyrockAssets: () => AstroIntegration = () => ({
   name: 'jellyrock-assets',
   hooks: {
     'astro:config:setup': async () => {
-      await Promise.all([fetchAssets(), fetchPluginCatalog()]);
+      await Promise.all([fetchAssets(), fetchScreenshots(), fetchPluginCatalog()]);
       loadCatalog();
       loadPluginCatalog();
       await fetchSharedUi();

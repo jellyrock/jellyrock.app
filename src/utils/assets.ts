@@ -33,17 +33,28 @@ type Entry = { type: 'tree' | 'blob'; id: string } | null;
 
 const ASSETS_DIR = path.resolve('src/assets/images/jellyrock');
 
-/** The screenshots, the branding and the app's feature catalog, from jellyrock/jellyrock. */
+/** The branding and the app's feature catalog, from jellyrock/jellyrock. */
 export const JELLYROCK_COPY: UpstreamCopy = {
   name: 'JellyRock assets',
   repoUrl: 'https://github.com/jellyrock/jellyrock.git',
   cloneDir: path.resolve('.jellyrock-repo'),
   copy: {
-    'docs/screenshots': path.join(ASSETS_DIR, 'screenshots'),
     'resources/branding': path.join(ASSETS_DIR, 'branding'),
     'docs/feature-catalog.json': path.resolve(DEFAULT_CATALOG_PATH),
   },
   stampFile: path.resolve('src/data/upstream/jellyrock.fetched.json'),
+};
+
+/** The app's screenshots (the gallery locale only) and their manifest, from jellyrock/screenshots. */
+export const SCREENSHOTS_COPY: UpstreamCopy = {
+  name: 'JellyRock screenshots',
+  repoUrl: 'https://github.com/jellyrock/screenshots.git',
+  cloneDir: path.resolve('.screenshots-repo'),
+  copy: {
+    en_US: path.join(ASSETS_DIR, 'screenshots/en_US'),
+    'screenshots.json': path.join(ASSETS_DIR, 'screenshots/screenshots.json'),
+  },
+  stampFile: path.resolve('src/data/upstream/screenshots.fetched.json'),
 };
 
 /** The Companion plugin's feature catalog, from jellyrock/jellyfin-plugin-jellyrock. */
@@ -56,6 +67,7 @@ export const PLUGIN_COPY: UpstreamCopy = {
 };
 
 export const fetchAssets = (): Promise<void> => fetchUpstream(JELLYROCK_COPY);
+export const fetchScreenshots = (): Promise<void> => fetchUpstream(SCREENSHOTS_COPY);
 export const fetchPluginCatalog = (): Promise<void> => fetchUpstream(PLUGIN_COPY);
 
 // Limits with headroom: the check takes under a second and the fetch a few seconds on a fast link.
