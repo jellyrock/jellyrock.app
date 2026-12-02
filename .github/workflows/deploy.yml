@@ -3,10 +3,10 @@ name: Deploy Homepage
 on:
   push:
     branches: [main]
-  # Fired by the upstream jellyrock repo when content the site renders at
-  # build time changes (docs/screenshots and docs/feature-catalog.json; see
-  # issues #1 and #165), and by jellyrock/jellyfin-plugin-jellyrock when its
-  # docs/feature-catalog.json changes (/companion-plugin/). Those files are
+  # Fired by jellyrock/screenshots when its screenshots change, by jellyrock/jellyrock
+  # when docs/feature-catalog.json changes (issues #1 and #165), and by
+  # jellyrock/jellyfin-plugin-jellyrock when its docs/feature-catalog.json
+  # changes (/companion-plugin/). Those files are
   # gitignored and pulled fresh on every build, so a rebuild is all that's
   # needed to pick them up.
   repository_dispatch:

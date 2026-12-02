@@ -4,7 +4,7 @@ Live state that survives between Claude Code sessions: in-flight non-project wor
 
 Tracked projects are kept outside this repo, on the maintainer's machine (`/start-project` finds where); they have their own PLANs, statuses, and lifecycle skills (`/start-project` / `/resume-project` / `/end-session`). This cursor doc is for everything else: ad-hoc work between projects, followups captured via `/log followup` for next session, and the cadences that aren't crontabbed but still need human attention.
 
-**Last updated**: 2026-11-12
+**Last updated**: 2026-12-02
 
 ## In-flight non-project work
 
@@ -25,6 +25,18 @@ None open.
 Not now: it waits on npm/cli#9819, or another fix for #9800, shipping in an npm release that `packageManager` pins. Check the npm changelog for it on the re-check date.
 
 Fix: delete the `npm` block from `renovate.json`, then confirm the next tailwind bump's lock update passes without it (no "Artifact update problem" comment, CI green).
+
+### Tests
+
+#### The /screenshots/ visual test's image masks cover the page footer `[fid: visual-test-masks-cover-footer]` `[captured 2026-12-02]` `[touches: tests/e2e/visual.spec.ts, tests/e2e/__screenshots__/desktop/screenshots.png, tests/e2e/__screenshots__/phone/screenshots.png]`
+
+On the /screenshots/ page, the visual test pins the gallery to a fixed height so the baseline does not grow with the number of screens upstream lists. `[data-gallery]` in `tests/e2e/visual.spec.ts` is clamped to 30rem with overflow hidden. Playwright paints its image masks over the whole image box and ignores that clipping, so the pink mask boxes spill over the page footer in `tests/e2e/__screenshots__/desktop/screenshots.png` and `phone/screenshots.png`. The baselines from before the jellyrock/screenshots change show the same overflow.
+
+Why it matters: the footer on that page is hidden under the masks, so a footer regression there would not show in the comparison. Other pages still compare the footer.
+
+Not now: the fix needs a choice of approach, for example masking only the images inside the visible area, hiding the images past the first row in the test, or clipping with a CSS rule that masks respect. It also needs a baseline refresh in the CI image, reviewed on its own.
+
+Closes when: the screenshots baselines show the footer uncovered and the gallery still pinned.
 
 ## Batch jobs
 

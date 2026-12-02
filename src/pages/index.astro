@@ -108,7 +108,7 @@ const hasMoreScreenshots = screenshots.length > galleryScreenshots.length;
           {galleryScreenshots.map((screenshot) => (
             <Image
               src={screenshot.src}
-              alt={`JellyRock — ${screenshot.label}`}
+              alt={screenshot.caption}
               class="rounded-lg shadow-lg w-full cursor-zoom-in"
               data-zoomable
               loading="lazy"

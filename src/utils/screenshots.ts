@@ -1,43 +1,12 @@
 import type { ImageMetadata } from 'astro';
+import { buildGallery, flattenGallery } from './screenshot-gallery';
+import type { Screenshot as GalleryScreenshot, ScreenshotManifest } from './screenshot-gallery';
+
+export type Screenshot = GalleryScreenshot<ImageMetadata>;
 
 /**
- * Screen-id → human-readable label override, used for alt text / accessibility.
- * Only ids whose label can't be derived mechanically need an entry here (e.g.
- * `osd`, which would humanize to "Osd"). Every other id falls back to
- * `humanizeScreenId` below, so a newly added upstream screen always renders with
- * sensible alt text and zero maintenance.
- */
-const SCREEN_LABELS: Record<string, string> = {
-  userSelect: 'User select',
-  libraryGrid: 'Library grid',
-  movieDetails: 'Movie details',
-  osd: 'On-screen display',
-};
-
-/**
- * Derive a sentence-case label from a camelCase screen id
- * (`moviesLibraryStudios` → "Movies library studios"), matching the style of the
- * curated overrides above. Used for every id not in `SCREEN_LABELS`.
- */
-function humanizeScreenId(name: string): string {
-  const spaced = name
-    .replace(/([A-Z])/g, ' $1')
-    .toLowerCase()
-    .trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-export interface Screenshot {
-  /** Screen id, e.g. `libraryGrid` (matches the upstream file name). */
-  name: string;
-  /** Human-readable label for alt text, e.g. `Library grid`. */
-  label: string;
-  src: ImageMetadata;
-}
-
-/**
- * Locale rendered on the site. The app repo commits screenshots per locale
- * (`docs/screenshots/<locale>/<screen>.webp` for en_US, fr, de, pt, es). Only the
+ * Locale rendered on the site. jellyrock/screenshots holds screenshots per locale
+ * (`<locale>/<screen>.webp` for en_US, fr, de, pt, es). Only the
  * gallery locale `en_US` holds the full `screens` set; every other locale holds
  * only the curated `storeScreens` subset — so a future per-language picker must
  * render all `screens` for en_US but only `storeScreens` for fr/de/pt/es, or it
@@ -57,55 +26,28 @@ const screenshotGlobs = import.meta.glob<{ default: ImageMetadata }>(
   { eager: true }
 );
 
-// The app repo ships docs/screenshots/screenshots.json with the canonical screen
-// display order. Single-file glob (not a static import) so a stale/old asset
-// cache without the manifest degrades to alphabetical instead of failing the build.
-const manifestGlobs = import.meta.glob<{
-  default: { format?: string; galleryLocale?: string; screens?: string[]; storeScreens?: string[] };
-}>('../assets/images/jellyrock/screenshots/screenshots.json', { eager: true });
+// Single-file glob (not a static import): a missing manifest reaches buildGallery(), which fails
+// the build with a clear message.
+const manifestGlobs = import.meta.glob<{ default: ScreenshotManifest }>(
+  '../assets/images/jellyrock/screenshots/screenshots.json',
+  { eager: true }
+);
 
-function buildScreenshots(): Screenshot[] {
-  const byName = new Map<string, ImageMetadata>();
-  for (const [filepath, mod] of Object.entries(screenshotGlobs)) {
-    const name =
-      filepath
-        .split('/')
-        .pop()
-        ?.replace(/\.(png|webp)$/, '') ?? '';
-    if (name) byName.set(name, mod.default);
-  }
-
-  const order = Object.values(manifestGlobs)[0]?.default.screens ?? [];
-
-  const toScreenshot = (name: string, src: ImageMetadata): Screenshot => ({
-    name,
-    label: SCREEN_LABELS[name] ?? humanizeScreenId(name),
-    src,
-  });
-
-  const result: Screenshot[] = [];
-  const seen = new Set<string>();
-
-  // Manifest screens first, in the upstream's curated order.
-  for (const name of order) {
-    const src = byName.get(name);
-    if (src) {
-      result.push(toScreenshot(name, src));
-      seen.add(name);
-    }
-  }
-
-  // Any images not covered by the manifest, appended alphabetically (safety net
-  // for a new upstream screen that predates a manifest update).
-  for (const name of [...byName.keys()].sort()) {
-    if (!seen.has(name)) result.push(toScreenshot(name, byName.get(name)!));
-  }
-
-  return result;
+const byName = new Map<string, ImageMetadata>();
+for (const [filepath, mod] of Object.entries(screenshotGlobs)) {
+  const name =
+    filepath
+      .split('/')
+      .pop()
+      ?.replace(/\.(png|webp)$/, '') ?? '';
+  if (name) byName.set(name, mod.default);
 }
 
-/** Ordered English screenshots, ready to render. */
-export const screenshots: Screenshot[] = buildScreenshots();
+/** The manifest's groups in order, each with its screens and captions. */
+export const screenshotGroups = buildGallery(Object.values(manifestGlobs)[0]?.default, byName);
+
+/** Every English screenshot, in group order. */
+export const screenshots: Screenshot[] = flattenGallery(screenshotGroups);
 
 /**
  * Curated homepage teaser. The full gallery lives on `/screenshots`; the homepage

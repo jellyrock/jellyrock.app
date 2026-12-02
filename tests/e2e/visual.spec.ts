@@ -1,10 +1,10 @@
 // Screenshot comparison of the main pages at desktop and phone size, so a dependency bump that
 // changes how the site looks (Tailwind, Astro, fonts, the shared-ui header) turns CI red.
 //
-// - Images are masked: the app screenshots are pulled from jellyrock/jellyrock at build time and
+// - Images are masked: the app screenshots are pulled from jellyrock/screenshots at build time and
 //   change there without a PR here. site.spec.ts already checks every image renders.
 // - The mask hides pixels but keeps each tile's box, so the /screenshots/ page grows with the number
-//   of screens upstream lists. That page gets its gallery pinned to a fixed height in the test only.
+//   of screens and groups upstream lists. That page gets its gallery pinned to a fixed height in the test only.
 // - The pages are built from the committed test catalogs, the app's at the date stored in it
 //   (dist-visual/, scripts/build-visual.sh), so feature cards, "New" labels, the homepage's
 //   newest-feature line and /companion-plugin/ all show and are compared, and live catalog content
@@ -34,10 +34,9 @@ for (const { name, path } of pages) {
   test(`${name} looks the same @visual`, async ({ page }) => {
     await page.goto(path);
     if (name === 'screenshots') {
-      // The gallery is the grid that holds the zoomable images. One row is enough to cover the layout.
+      // The gallery is the element that holds every section. One section's first row is enough to cover the layout.
       await page.addStyleTag({
-        content:
-          'div:has(> img[data-zoomable]) { height: 30rem !important; min-height: 0 !important; overflow: hidden !important; }',
+        content: '[data-gallery] { height: 30rem !important; min-height: 0 !important; overflow: hidden !important; }',
       });
     }
     await scrollThrough(page);

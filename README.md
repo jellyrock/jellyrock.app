@@ -64,14 +64,15 @@ npm test                 # browser tests, as CI runs them (needs Docker and a bu
 
 ### Files fetched from upstream
 
-The build copies files from three repos and keeps the copies between builds.
+The build copies files from four repos and keeps the copies between builds.
 All of them are gitignored.
 
-| Copy                                                                                                | From                                                  | Kept current by                  |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------- |
-| `src/assets/images/jellyrock/` (screenshots, branding) and `src/data/upstream/feature-catalog.json` | jellyrock/jellyrock, `main`                           | checking upstream on every build |
-| `src/data/upstream/plugin-catalog.json`                                                             | jellyrock/jellyfin-plugin-jellyrock, `main`           | checking upstream on every build |
-| `src/shared-ui/`                                                                                    | jellyrock/shared-ui, the release `SHARED_UI_REF` pins | the pin, with no network check   |
+| Copy                                                                                 | From                                                  | Kept current by                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------- | -------------------------------- |
+| `src/assets/images/jellyrock/screenshots/`                                           | jellyrock/screenshots, `main`                         | checking upstream on every build |
+| `src/assets/images/jellyrock/branding/` and `src/data/upstream/feature-catalog.json` | jellyrock/jellyrock, `main`                           | checking upstream on every build |
+| `src/data/upstream/plugin-catalog.json`                                              | jellyrock/jellyfin-plugin-jellyrock, `main`           | checking upstream on every build |
+| `src/shared-ui/`                                                                     | jellyrock/shared-ui, the release `SHARED_UI_REF` pins | the pin, with no network check   |
 
 The upstream check is a clone that downloads no file contents, and git's hash
 of each copied path says whether it changed. It adds under a second to a build.
@@ -273,16 +274,16 @@ either kind can't reach one.
 
 ## Updating content
 
-| Task                                      | File(s)                                                                                                                                                                                              |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Edit hero, install steps, CTAs            | [`src/pages/index.astro`](src/pages/index.astro), [`src/pages/install.astro`](src/pages/install.astro)                                                                                               |
-| Edit feature cards                        | The feature page in jellyrock/jellyrock; icons, homepage pins and the hand-written cards in [`src/data/features.ts`](src/data/features.ts). See [Feature cards](#feature-cards)                      |
-| Add/replace screenshots                   | In jellyrock/jellyrock's `docs/screenshots/`, which the build copies ([Files fetched from upstream](#files-fetched-from-upstream)). To preview one first, see that section                           |
-| Change screenshot sort order              | Filenames are sorted alphabetically by glob. Prefix with `01-`, `02-`, ... to force order, or sort in code — see [`src/pages/screenshots.astro:10`](src/pages/screenshots.astro#L10)                 |
-| Update donate / contact / privacy / terms | [`src/pages/donate.astro`](src/pages/donate.astro), [`src/pages/contact.astro`](src/pages/contact.astro), [`src/pages/privacy.md`](src/pages/privacy.md), [`src/pages/terms.md`](src/pages/terms.md) |
-| Swap Umami website ID                     | [`src/components/common/Analytics.astro`](src/components/common/Analytics.astro)                                                                                                                     |
-| Change header/footer links                | Edit in [`jellyrock/shared-ui`](https://github.com/jellyrock/shared-ui) (affects all sites)                                                                                                          |
-| Update branding assets                    | In jellyrock/jellyrock's `resources/branding/`, which the build copies ([Files fetched from upstream](#files-fetched-from-upstream))                                                                 |
+| Task                                          | File(s)                                                                                                                                                                                              |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit hero, install steps, CTAs                | [`src/pages/index.astro`](src/pages/index.astro), [`src/pages/install.astro`](src/pages/install.astro)                                                                                               |
+| Edit feature cards                            | The feature page in jellyrock/jellyrock; icons, homepage pins and the hand-written cards in [`src/data/features.ts`](src/data/features.ts). See [Feature cards](#feature-cards)                      |
+| Add/replace screenshots                       | In jellyrock/screenshots (a reviewed pull request there), which the build copies ([Files fetched from upstream](#files-fetched-from-upstream)). To preview one first, see that section               |
+| Change screenshot order, sections or captions | The `groups` in jellyrock/screenshots' `screenshots.json`                                                                                                                                            |
+| Update donate / contact / privacy / terms     | [`src/pages/donate.astro`](src/pages/donate.astro), [`src/pages/contact.astro`](src/pages/contact.astro), [`src/pages/privacy.md`](src/pages/privacy.md), [`src/pages/terms.md`](src/pages/terms.md) |
+| Swap Umami website ID                         | [`src/components/common/Analytics.astro`](src/components/common/Analytics.astro)                                                                                                                     |
+| Change header/footer links                    | Edit in [`jellyrock/shared-ui`](https://github.com/jellyrock/shared-ui) (affects all sites)                                                                                                          |
+| Update branding assets                        | In jellyrock/jellyrock's `resources/branding/`, which the build copies ([Files fetched from upstream](#files-fetched-from-upstream))                                                                 |
 
 ### Adding short videos (future)
 
