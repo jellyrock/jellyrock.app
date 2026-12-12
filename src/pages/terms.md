@@ -12,7 +12,7 @@ JellyRock Roku application. Content is provided without warranty of any kind.
 
 ## The JellyRock Roku app
 
-The JellyRock Roku app is free and open source software licensed under the
+The JellyRock Roku app is open source software licensed under the
 [GNU General Public License v2.0](https://github.com/jellyrock/jellyrock/blob/main/LICENSE).
 It is provided as-is without warranty. Use at your own risk.
 

@@ -9,7 +9,7 @@ metadata:
   title:
     default: JellyRock
     template: '%s — JellyRock'
-  description: 'A free, open source Jellyfin client for Roku devices. Stream your movies, shows, music, and more.'
+  description: 'An open source Jellyfin client for Roku devices. Stream your movies, shows, music, and more.'
   robots:
     index: true
     follow: true

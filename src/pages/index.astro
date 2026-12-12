@@ -6,6 +6,7 @@ import Hero from '~/components/widgets/Hero.astro';
 import FeatureSection from '~/components/widgets/FeatureSection.astro';
 import NewBadge from '~/components/ui/NewBadge.astro';
 import CallToAction from '~/components/widgets/CallToAction.astro';
+import Button from '~/components/ui/Button.astro';
 
 import { siteFeatures } from '~/data/site-features';
 import { NEW_FOR_DAYS, RELEASE_NOTES_URL } from '~/data/features';
@@ -59,8 +60,8 @@ const hasMoreScreenshots = screenshots.length > galleryScreenshots.length;
     </Fragment>
 
     <Fragment slot="subtitle">
-      <span class="font-semibold">JellyRock</span> is a free, open source Jellyfin client for Roku devices. Stream your
-      movies, shows, music, and more — no subscriptions, no tracking, no compromise.
+      <span class="font-semibold">JellyRock</span> is an open source Jellyfin client for Roku devices. Stream your
+      movies, shows, music, and more, with no ads, no tracking and no compromise.
     </Fragment>
   </Hero>
 
@@ -68,7 +69,7 @@ const hasMoreScreenshots = screenshots.length > galleryScreenshots.length;
     id="features"
     tagline="Features"
     title="Why JellyRock?"
-    subtitle="Built by the community, for the community. JellyRock focuses on stability, performance, and a great user experience."
+    subtitle="From a former maintainer of the original Jellyfin Roku app. JellyRock focuses on stability, performance, and a great user experience."
     items={siteFeatures.pinned}
   />
 
@@ -127,6 +128,21 @@ const hasMoreScreenshots = screenshots.length > galleryScreenshots.length;
       </div>
     </section>
   )}
+
+  <section class="py-16 px-4">
+    <div class="max-w-3xl mx-auto text-center">
+      <h2 class="text-3xl font-bold mb-4 font-heading" style="color: var(--jr-text-primary)">
+        Made by one person, in the open
+      </h2>
+      <p class="mb-8 text-lg" style="color: var(--jr-text-secondary)">
+        I'm Charlie, and I build JellyRock on my own, in my spare time. It's open source, with no tracking or ads. If
+        you're enjoying it, there are a few ways to help, with or without money.
+      </p>
+      <Button href="/donate/" variant="secondary" icon="tabler:heart" data-umami-event="home-ways-to-help">
+        Ways to help
+      </Button>
+    </div>
+  </section>
 
   <CallToAction
     actions={[

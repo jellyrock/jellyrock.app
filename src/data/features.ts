@@ -51,9 +51,8 @@ export const PROJECT_CARDS: FeatureCard[] = [
   },
   {
     slug: 'open-source',
-    title: 'Free & Open Source',
-    pitch:
-      'No ads, no tracking, no subscriptions, ever. JellyRock is built in the open by the community under the GPL-2.0 license.',
+    title: 'Open Source',
+    pitch: 'No ads and no tracking. JellyRock is built in the open under the GPL-2.0 license.',
     icon: 'tabler:heart-handshake',
     needs: [],
     needsDetail: [],
