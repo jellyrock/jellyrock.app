@@ -6,6 +6,8 @@ import Button from '~/components/ui/Button.astro';
 
 const metadata = {
   title: 'Donate',
+  description:
+    'Support JellyRock, an open source Jellyfin client for Roku, with a one-time or monthly gift, or in ways that cost nothing.',
 };
 ---
 
@@ -15,32 +17,52 @@ const metadata = {
       Support <span class="text-accent">JellyRock</span>
     </Fragment>
 
-    <!-- prettier-ignore -->
     <Fragment slot="subtitle">
-      Hiya, I'm Charlie 👋 JellyRock is an open-source Jellyfin client for Roku. I build it on my own, in my spare time:
-      the <a href="/" class="text-accent underline">app</a>, its
-      <a href="/companion-plugin/" class="text-accent underline">companion server plugin</a> and the
-      <a href="https://docs.jellyrock.app" target="_blank" class="text-accent underline">docs</a>. My focus is making it
-      stable and fast, playing your files in their original quality whenever your Roku can, and adding the features
-      people ask for most, without making it harder to use.
+      Hi, I'm Charlie. I build JellyRock on my own, in my spare time. It's open source, with no tracking or ads.
     </Fragment>
   </HeroText>
 
   <section class="px-4 pb-12">
     <div class="max-w-3xl mx-auto text-center">
-      <div class="flex flex-wrap justify-center gap-4">
-        <Button href="https://buymeacoffee.com/cewert" target="_blank" variant="primary" icon="tabler:coffee">
-          Buy me a coffee
-        </Button>
-        <Button href="https://github.com/sponsors/cewert" target="_blank" variant="secondary" icon="tabler:heart">
-          Sponsor on GitHub
-        </Button>
+      <p class="mb-8 text-lg">
+        If JellyRock has earned a spot on your home screen, here's how to say thanks. It's never expected, and always
+        appreciated.
+      </p>
+
+      <div class="flex flex-wrap justify-center gap-x-8 gap-y-6">
+        <div>
+          <Button
+            href="https://buymeacoffee.com/cewert"
+            target="_blank"
+            variant="primary"
+            icon="tabler:coffee"
+            data-umami-event="support-coffee"
+          >
+            Buy me a coffee
+          </Button>
+          <p class="mt-2 text-sm" style="color: var(--jr-text-secondary)">
+            No account needed.
+          </p>
+        </div>
+        <div>
+          <Button
+            href="https://github.com/sponsors/cewert"
+            target="_blank"
+            variant="secondary"
+            icon="tabler:heart"
+            data-umami-event="support-github"
+          >
+            Sponsor on GitHub
+          </Button>
+          <p class="mt-2 text-sm" style="color: var(--jr-text-secondary)">
+            With your GitHub account.
+          </p>
+        </div>
       </div>
 
       <p class="mt-8" style="color: var(--jr-text-secondary)">
-        Sponsorships go straight back into the project: the Roku devices I test on, the domain and email, and the AI
-        coding tools that help me get more done in the time I have. And honestly, it's really encouraging to know people
-        like it that much.
+        My focus is making it stable and fast, playing your files in their original quality whenever your Roku can, and
+        adding the features people ask for most, without making it harder to use.
       </p>
     </div>
   </section>

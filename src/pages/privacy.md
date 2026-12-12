@@ -19,8 +19,8 @@ analytics.jellyrock.app. It:
 - Does **not** build user profiles
 - Is GDPR-compliant without requiring a consent banner
 
-Anonymized, aggregated information is recorded such as page views, referrers,
-browser type, operating system, and country. This data is used only to understand
+Anonymized, aggregated information is recorded such as page views, clicks on a
+few buttons, referrers, browser type, operating system, and country. This data is used only to understand
 which pages are useful and helps guide project priorities.
 
 ## What we do not collect
