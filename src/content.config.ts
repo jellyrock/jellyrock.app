@@ -25,7 +25,7 @@ const news = defineCollection({
       description: z.string(),
       /** The day the post is published, as YYYY-MM-DD. */
       date: z.coerce.date(),
-      /** The picture link previews show and /news/ lists, as a path relative to the post. */
+      /** The picture link previews show and /news/ lists: a screenshot (`~/assets/images/...`) or a path relative to the post. */
       image: image().optional(),
     }),
 });

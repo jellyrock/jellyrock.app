@@ -301,15 +301,20 @@ checks them):
 title: 'JellyRock v3.6.0: library tabs, a grid you size, and a new SyncPlay engine'
 description: 'One or two sentences. /news/ shows them under the title, and so do link previews.'
 date: 2026-12-12
-image: ./v3.6.0/library-tabs.webp # optional: the picture /news/ and link previews show
+image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # optional: the picture /news/ and link previews show
 ---
 ```
 
 - Start the body at the first paragraph. The page adds the title as its heading, so sections
   start at `##`.
-- Put a post's pictures in a folder beside it, named like the file (`v3.6.0/`), and link them
-  with a relative path: `![What the picture shows](./v3.6.0/library-tabs.webp)`. The build
-  resizes them.
+- For a picture, use a screenshot from jellyrock/screenshots, which the build copies
+  ([Files fetched from upstream](#files-fetched-from-upstream)):
+  `![What the picture shows](~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp)`.
+  The post then shows that screenshot as it is upstream today. If it is renamed or deleted
+  there, the build fails and names the missing file.
+- A picture that is not a screenshot goes in a folder beside the post, named like the file
+  (`v3.6.0/`), with a relative path: `![What the picture shows](./v3.6.0/chart.webp)`.
+- The build resizes both kinds.
 - Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
 - `/news/` lists posts newest first, by `date`.
 
