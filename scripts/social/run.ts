@@ -324,6 +324,7 @@ async function main(argv: string[]): Promise<number> {
   summary(reports.length ? markdownReport(reports) : 'No post needed anything.');
   output('summary', summarize(acted.length ? acted : reports) || 'No post needed anything');
   output('notify', notify ? 'true' : 'false');
+  output('posted', reports.some(hasPosted) ? 'true' : 'false');
   output('state_changed', stateChanged ? 'true' : 'false');
   return failed ? 1 : 0;
 }

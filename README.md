@@ -325,8 +325,9 @@ A News post can bring its short posts with it. Add a file to `social/posts/`, na
 News post (`v3.6.0.yml` goes with `src/content/news/v3.6.0.md`), in the same pull request:
 
 ```yaml
-# When the posts go out. Always write the offset: -05:00 in winter, -04:00 in summer.
-post_at: 2026-12-14T21:00:00-05:00
+# The day the posts go out, at 9 PM Eastern (post_time and time_zone in social/accounts.yml).
+# For another time of day, write it in full with its offset: 2026-12-14T10:00:00-05:00.
+post_at: 2026-12-14
 
 # Optional, up to 4, for Mastodon and Bluesky. A screenshot's name in jellyrock/screenshots
 # (en_US, without .webp), and its alt text.
@@ -351,18 +352,24 @@ matrix: |
   JellyRock v3.6.0 is out. What's new: https://jellyrock.app/news/v3.6.0/
 ```
 
-[`social-posts.yml`](.github/workflows/social-posts.yml) runs twice an hour and posts a file
-when all three are true:
+[`social-posts.yml`](.github/workflows/social-posts.yml) posts a file when all three are true:
 
-- Its time has come. A run takes the post up to 65 minutes early, gets everything ready, and
-  waits for the minute. GitHub starts scheduled runs late at busy times, so a post can go out
-  some minutes after its time, never before it.
+- Its time has come.
 - Its News page answers on the live site.
 - The account has no post with that News link yet. The run looks at each account first, and
   posts nothing to an account it could not look at. That is what keeps a post from going out
   twice, and it means a post you made by hand counts.
 
-A pull request that merges after its `post_at` posts on the next run, for up to
+Two things start the workflow:
+
+- **A call from outside, at 9 PM Eastern every day.** One cron line on a server that is always
+  on ([The 9 PM start](#the-9-pm-start)). It says "post what is due", so it never changes
+  between releases, and on a day without a post the run ends in seconds.
+- **GitHub's own schedule, once an hour, as the backup.** GitHub starts scheduled runs late at
+  busy times and sometimes drops them, which is why it is not the main start. It posts what a
+  missed start left behind, and its Gotify line says so when it did.
+
+A pull request that merges after its `post_at` posts on the next hourly run, for up to
 `late_window_hours` ([`social/accounts.yml`](social/accounts.yml), 24). Past that the post is
 left alone. To change a post's time, change `post_at` before it has gone out. A post that is
 out is never edited or deleted from here.
@@ -395,15 +402,54 @@ For the first two, `gh secret set MASTODON_ACCESS_TOKEN --repo jellyrock/jellyro
 for the value without showing it. The accounts themselves (server, handle, room) are in
 [`social/accounts.yml`](social/accounts.yml).
 
-About the Matrix token: a token copied out of a Matrix app stops working within hours on
+GitHub switches off scheduled workflows in a public repository after 60 days without a
+commit, and sends an email first. That stops the backup and the Monday check, not the 9 PM
+start. Switch it back on under Actions > Social posts.
+
+#### The 9 PM start
+
+The server needs a GitHub token that can start workflows in this repository and nothing else
+GitHub lets you leave out. Create it on GitHub: your profile picture > Settings > Developer
+settings > Personal access tokens > Fine-grained tokens > Generate new token.
+
+- **Resource owner:** the organization that owns this repository.
+- **Expiration:** no expiration, or a date you put in your calendar. When it expires, the
+  backup schedule still posts, later.
+- **Repository access:** Only select repositories, and this repository alone.
+- **Permissions:** Repository permissions > Actions > Read and write. Nothing else.
+
+GitHub has no narrower grant: "Actions: write" on one repository is the smallest that can
+start a workflow, and it is not limited to this workflow. If the token leaked, its holder
+could start, cancel, or switch off any workflow in this repository, delete its run history,
+and approve workflow runs for pull requests from forks. They could not read or change code,
+secrets, settings, or anything in another repository, and could not make this workflow post
+anything but a post file that is on `main`. Delete the token on the same GitHub page to end
+it.
+
+Store it on the server in a file only you can read. This asks for it without showing it:
+
+```sh
+bash -c 'mkdir -p ~/.config/jellyrock && umask 077 && read -rsp "Token: " t && printf %s "$t" > ~/.config/jellyrock/social-posts-token'
+```
+
+Then add this one line with `crontab -e`. It looks every hour whether it is 9 PM in New York,
+so it stays right through daylight saving whatever the server's own time zone is:
+
+```text
+0 * * * * [ "$(TZ=America/New_York date +\%H)" = 21 ] && curl -fsS -m 30 -o /dev/null -X POST -H "Authorization: Bearer $(cat "$HOME/.config/jellyrock/social-posts-token")" -H "Accept: application/vnd.github+json" -d '{"ref":"main"}' https://api.github.com/repos/jellyrock/jellyrock.app/actions/workflows/social-posts.yml/dispatches
+```
+
+To move the time of day, change the `21` here and `post_time` in
+[`social/accounts.yml`](social/accounts.yml) together.
+
+#### The Matrix token
+
+A token copied out of a Matrix app stops working within hours on
 matrix.org, because the app keeps swapping it for a new one. The script signs in with the
 password instead, without asking for a refresh token, which gives a session of its own whose
 token has no expiry. It lasts until that session is signed out, so leave the session named
 "JellyRock release posts (GitHub Actions)" in the account's device list alone. The posting
 account must be in the room. If the Monday check ever fails for Matrix, run the script again.
-
-GitHub switches off scheduled workflows in a public repository after 60 days without a
-commit, and sends an email first. Switch it back on under Actions > Social posts.
 
 ### Adding short videos (future)
 

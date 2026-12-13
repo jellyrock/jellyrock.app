@@ -30,11 +30,14 @@ import {
   postState,
   readLateWindowHours,
   readPostAt,
+  readPostDefaults,
   stateKey,
+  zonedTime,
 } from '../../scripts/social/schedule.ts';
 
 const ACCOUNTS_TEXT = `
 site: https://example.test
+post_time: '21:00'
 time_zone: America/New_York
 late_window_hours: 24
 required_tags: ['#JellyRock', '#Jellyfin', '#Roku']
@@ -88,6 +91,35 @@ test('post_at is read only with an explicit offset', () => {
   assert.equal(readPostAt('mastodon: hello\n'), undefined);
 });
 
+test('a bare date means the set time of day in the set time zone, in winter and in summer', () => {
+  const defaults = readPostDefaults(ACCOUNTS_TEXT);
+  assert.deepEqual(defaults, { postTime: '21:00', timeZone: 'America/New_York' });
+  assert.equal(readPostAt('post_at: 2026-12-14\n', defaults)?.time, Date.parse('2026-12-14T21:00:00-05:00'));
+  assert.equal(
+    readPostAt('post_at: 2027-07-01 # a release\n', defaults)?.time,
+    Date.parse('2027-07-01T21:00:00-04:00')
+  );
+  assert.equal(readPostAt('post_at: 2026-12-14\n', defaults)?.text, '2026-12-14');
+  // The days the clocks change in New York.
+  assert.equal(zonedTime('2027-03-14', '21:00', 'America/New_York'), Date.parse('2027-03-14T21:00:00-04:00'));
+  assert.equal(zonedTime('2027-11-07', '21:00', 'America/New_York'), Date.parse('2027-11-07T21:00:00-05:00'));
+  assert.equal(zonedTime('2026-12-14', '09:30', 'UTC'), Date.parse('2026-12-14T09:30:00Z'));
+  // Not a real day, time, or zone, or no time of day to go by: unreadable, never a guess.
+  assert.equal(readPostAt('post_at: 2027-02-31\n', defaults), undefined);
+  assert.equal(zonedTime('2026-12-14', '25:00', 'America/New_York'), undefined);
+  assert.equal(zonedTime('2026-12-14', '21:00', 'Mars/Olympus'), undefined);
+  assert.equal(readPostAt('post_at: 2026-12-14\n'), undefined);
+  assert.equal(readPostAt('post_at: 2026-12-14\n', readPostDefaults('site: x\n')), undefined);
+});
+
+test('a post file with a bare date passes its checks', () => {
+  const text = POST_TEXT.replace('2026-12-14T21:00:00-05:00', '2026-12-14');
+  const { post, errors } = parsePost('v9.9.9', text, accounts, new Set(['v9.9.9']));
+  assert.deepEqual(errors, []);
+  assert.equal(post!.postAt, Date.parse('2026-12-15T02:00:00Z'));
+  assert.equal(post!.postAtText, '2026-12-14');
+});
+
 test('a post is due from the lead before its time until the late window ends', () => {
   const at = Date.parse('2026-12-15T02:00:00Z');
   assert.equal(postState(at, at - LEAD_MS - 1, 24 * HOUR), 'upcoming');
@@ -132,6 +164,13 @@ test('the first step finds due posts and skips settled ones', (t) => {
   assert.deepEqual(anyDue(posts, state, at, 24 * HOUR), []);
   fs.writeFileSync(path.join(posts, 'v1.0.0.yml'), 'post_at: 2026-12-14T21:05:00-05:00\n');
   assert.deepEqual(anyDue(posts, state, at, 24 * HOUR), ['v1.0.0']);
+
+  // A bare date is read with the accounts file's time of day.
+  fs.writeFileSync(path.join(posts, 'dated.yml'), 'post_at: 2026-12-14\n');
+  const defaults = readPostDefaults(ACCOUNTS_TEXT);
+  assert.deepEqual(anyDue(posts, state, at - HOUR, 24 * HOUR, defaults), []);
+  assert.deepEqual(anyDue(posts, state, at + 60_000, 24 * HOUR, defaults), ['dated', 'v1.0.0']);
+  fs.rmSync(path.join(posts, 'dated.yml'));
 
   // A file whose time can't be read is passed on, so the full run says what is wrong with it.
   fs.writeFileSync(path.join(posts, 'broken.yml'), 'post_at: soon\n');
@@ -483,7 +522,7 @@ test('a post made by hand during the wait is not posted again', async () => {
   const mastodon = fakeNetwork('mastodon');
   let looks = 0;
   mastodon.network.findPost = async () => (++looks > 1 ? 'https://mastodon.test/by-hand' : undefined);
-  let now = AT - 40 * 60 * 1000;
+  let now = AT - 5 * 60 * 1000;
   const report = await publish(goodPost(), {
     accounts,
     networks: { mastodon: mastodon.network },

@@ -12,6 +12,8 @@ export type NetworkName = (typeof NETWORKS)[number];
 export interface Accounts {
   site: string;
   timeZone: string;
+  /** The time of day a post with a bare date goes out, as HH:MM in `timeZone`. */
+  postTime: string;
   lateWindowHours: number;
   requiredTags: string[];
   mastodon: { server: string; maxCharacters: number };
@@ -117,9 +119,13 @@ export function parseAccounts(text: string): Accounts {
   } catch {
     throw new Error(`${ACCOUNTS_FILE}: time_zone "${timeZone}" is not a time zone name`);
   }
+  const postTime = string(raw, 'post_time', '');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(postTime))
+    throw new Error(`${ACCOUNTS_FILE}: post_time must be a time of day in quotes, as in '21:00'`);
   return {
     site: url(string(raw, 'site', ''), 'site'),
     timeZone,
+    postTime,
     lateWindowHours,
     requiredTags: tags as string[],
     mastodon: { server: url(string(mastodon, 'server', 'mastodon.'), 'mastodon.server'), maxCharacters },
@@ -169,10 +175,10 @@ export function parsePost(name: string, fileText: string, accounts: Accounts, ne
   for (const key of Object.keys(raw))
     if (!POST_KEYS.has(key)) errors.push(`"${key}" is not a field. The fields are: ${[...POST_KEYS].join(', ')}`);
 
-  const postAt = readPostAt(fileText);
+  const postAt = readPostAt(fileText, accounts);
   if (!postAt)
     errors.push(
-      'post_at must be on its own line as a date and time with its offset, as in post_at: 2026-12-14T21:00:00-05:00'
+      `post_at must be on its own line, as a date (post_at: 2026-12-14, which means ${accounts.postTime} that day in ${accounts.timeZone}) or a date and time with its offset (post_at: 2026-12-14T21:00:00-05:00)`
     );
   else if (raw.post_at !== postAt.text) errors.push('post_at appears more than once, or not at the top level');
 

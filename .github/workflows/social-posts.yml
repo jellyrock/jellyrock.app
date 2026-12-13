@@ -1,19 +1,21 @@
 name: Social posts
 
-# Posts each file in social/posts/ to Mastodon, Bluesky, and Matrix at the time the file gives
+# Posts each file in social/posts/ to Mastodon, Bluesky, and Matrix when its time has come
 # (README: Posts on Mastodon, Bluesky, and Matrix). A post goes out only when its time has come,
 # its News page is live, and the account has no post with that News link yet.
 #
 # Nothing posts until the three secrets below are set and a post file is on main.
 on:
   schedule:
-    # Twice an hour, off the hour: GitHub delays and sometimes drops scheduled runs that start at
-    # :00. A run takes a post up to 65 minutes before its time and waits for the minute, so one
-    # late or dropped run still leaves another before the post's time.
-    - cron: '17,47 * * * *'
+    # The backup, once an hour, off the hour. GitHub starts scheduled runs late at busy times and
+    # sometimes drops them, so the usual start is the call from outside (workflow_dispatch,
+    # below). This posts what a missed or late start left behind, and what merged after its time.
+    - cron: '17 * * * *'
     # Mondays: check that each account's token still works, so a dead one shows before a release
     # night. Keep this line the same as CHECK_CRON below.
     - cron: '41 14 * * 1'
+  # The usual start: a timer outside GitHub calls this at the time of day posts go out (README:
+  # the cron line), with no inputs, which means "post what is due". Also the Run workflow button.
   workflow_dispatch:
     inputs:
       mode:
@@ -44,8 +46,8 @@ env:
 jobs:
   post:
     runs-on: ubuntu-latest
-    # A run can wait up to 65 minutes for a post's time.
-    timeout-minutes: 90
+    # A run can wait up to 10 minutes for a post's time.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -63,21 +65,24 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Most runs end here, in seconds: no post is due. Values passed via env, never inlined
-      # into the script.
+      # Most runs end here, in seconds: no post is due. A start from outside goes through the
+      # same question, so the daily call costs nothing on a day without a post. Values passed via
+      # env, never inlined into the script.
       - name: Decide what to do
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_MODE: ${{ inputs.mode }}
+          ONLY: ${{ inputs.post }}
         run: |
+          mode=post; go=true
           if [ "$EVENT" = workflow_dispatch ]; then
-            mode="$INPUT_MODE"; go=true
+            mode="${INPUT_MODE:-post}"
           elif [ "$SCHEDULE" = "$CHECK_CRON" ]; then
-            mode=check; go=true
-          else
-            mode=post
+            mode=check
+          fi
+          if [ "$mode" = post ] && [ -z "$ONLY" ]; then
             found="$(node scripts/social/due.ts)"
             echo "$found"
             go="$(printf '%s\n' "$found" | sed -n 's/^due=//p')"
@@ -127,6 +132,8 @@ jobs:
           GOTIFY_URL: ${{ secrets.GOTIFY_URL }}
           OUTCOME: ${{ steps.run.outcome }}
           SUMMARY: ${{ steps.run.outputs.summary }}
+          POSTED: ${{ steps.run.outputs.posted }}
+          EVENT: ${{ github.event_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -z "$GOTIFY_URL" ] && { echo "GOTIFY_URL unset, skipping"; exit 0; }
@@ -135,8 +142,14 @@ jobs:
           else
             title="Social posts FAILED"; priority=8
           fi
+          # A post that the backup schedule made means the start from outside did not get there
+          # first: worth a look, unless the post merged after its time.
+          by=""
+          if [ "$POSTED" = true ] && [ "$EVENT" = schedule ]; then
+            by=" (posted by GitHub's backup schedule, not by the start from outside)"
+          fi
           curl -fsS -m 10 "$GOTIFY_URL" \
             --form-string "priority=${priority}" \
             --form-string "title=${title}" \
-            --form-string "message=${SUMMARY:-The run failed before it could say why.}
+            --form-string "message=${SUMMARY:-The run failed before it could say why.}${by}
           Run: ${RUN_URL}" || true
