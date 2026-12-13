@@ -7,6 +7,14 @@
 // It asks for the Matrix account's user name and password, signs in, and hands the token
 // straight to `gh secret set`. The password and the token are never printed or written to a file.
 //
+// Another job that uses the same Matrix account gets a token of its own from a second run, which
+// names the secret and the repository to store it in:
+//
+//   node scripts/social/matrix-token.ts --secret <SECRET_NAME> --repo <owner/name>
+//
+// Every run makes a new session. It does not touch the sessions of earlier runs, so each token
+// can be ended by signing its own session out, without breaking the others.
+//
 // Why a password sign-in: a token copied out of a Matrix app is tied to that app's session. On
 // servers that run the Matrix Authentication Service (matrix.org since April 2025), such a token
 // lasts minutes to hours, and the app keeps swapping it for a new one. A password sign-in that
@@ -17,9 +25,39 @@ import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import { ACCOUNTS_FILE } from './schedule.ts';
 
-const SECRET = 'MATRIX_ACCESS_TOKEN';
+const DEFAULT_SECRET = 'MATRIX_ACCESS_TOKEN';
 const DEFAULT_REPO = 'jellyrock/jellyrock.app';
-const DEVICE_NAME = 'JellyRock release posts (GitHub Actions)';
+const DEFAULT_DEVICE_NAME = 'JellyRock release posts (GitHub Actions)';
+
+/** Where one run stores its token, and the name its session shows under in the account. */
+export interface Target {
+  secret: string;
+  repo: string;
+  deviceName: string;
+}
+
+/** Reads `--secret` and `--repo`. With neither, the token is the one the social posts use. A
+ * token for anything else gets a session name that says which secret holds it, so the right
+ * session can be found and signed out later. */
+export function readTarget(argv: string[]): Target {
+  let secret = DEFAULT_SECRET;
+  let repo = DEFAULT_REPO;
+  for (let index = 0; index < argv.length; index += 2) {
+    const flag = argv[index];
+    const value = argv[index + 1];
+    if (flag !== '--secret' && flag !== '--repo')
+      throw new Error(`Unknown option ${flag}. The options are --secret NAME and --repo owner/name.`);
+    if (value === undefined || value.startsWith('--')) throw new Error(`${flag} needs a value.`);
+    if (flag === '--secret') secret = value;
+    else repo = value;
+  }
+  if (!/^[A-Z_][A-Z0-9_]*$/.test(secret) || secret.startsWith('GITHUB_'))
+    throw new Error('--secret needs a secret name in capitals, digits, and underscores, as in MATRIX_ACCESS_TOKEN.');
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/.test(repo))
+    throw new Error('--repo needs a repository, as in --repo owner/name.');
+  const usual = secret === DEFAULT_SECRET && repo === DEFAULT_REPO;
+  return { secret, repo, deviceName: usual ? DEFAULT_DEVICE_NAME : `JellyRock ${secret} in ${repo} (GitHub Actions)` };
+}
 
 /** What a sign-in answer means for an unattended job. */
 export function judgeLogin(answer: unknown): { token: string } | { problem: string } {
@@ -34,12 +72,13 @@ export function judgeLogin(answer: unknown): { token: string } | { problem: stri
   return { token: body.access_token };
 }
 
-/** The sign-in request. It leaves out `refresh_token`, which is what would make the token expire. */
-export const loginBody = (user: string, password: string) => ({
+/** The sign-in request. It leaves out `refresh_token`, which is what would make the token expire,
+ * and `device_id`, so the server starts a new session and leaves every earlier one working. */
+export const loginBody = (user: string, password: string, deviceName = DEFAULT_DEVICE_NAME) => ({
   type: 'm.login.password',
   identifier: { type: 'm.id.user', user },
   password,
-  initial_device_display_name: DEVICE_NAME,
+  initial_device_display_name: deviceName,
 });
 
 /** `matrix:` settings from social/accounts.yml, read without a YAML library so this script runs
@@ -91,9 +130,9 @@ async function matrix(homeserver: string, path: string, init: RequestInit = {}) 
 }
 
 /** Hands the token to `gh secret set` on its standard input, so it is never an argument. */
-function storeSecret(token: string, repo: string): Promise<boolean> {
+function storeSecret(token: string, secret: string, repo: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const gh = spawn('gh', ['secret', 'set', SECRET, '--repo', repo], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const gh = spawn('gh', ['secret', 'set', secret, '--repo', repo], { stdio: ['pipe', 'inherit', 'inherit'] });
     gh.on('error', () => resolve(false));
     gh.on('close', (code) => resolve(code === 0));
     gh.stdin.end(token);
@@ -101,9 +140,8 @@ function storeSecret(token: string, repo: string): Promise<boolean> {
 }
 
 async function main(argv: string[]): Promise<number> {
-  const repoFlag = argv.indexOf('--repo');
-  const repo = repoFlag >= 0 ? argv[repoFlag + 1] : DEFAULT_REPO;
-  if (!repo) throw new Error('--repo needs a repository, as in --repo owner/name');
+  const { secret, repo, deviceName } = readTarget(argv);
+  const forPosts = secret === DEFAULT_SECRET && repo === DEFAULT_REPO;
   if (!process.stdin.isTTY)
     throw new Error('Run this in a terminal, so the password can be typed without being shown.');
 
@@ -118,9 +156,11 @@ async function main(argv: string[]): Promise<number> {
       'The GitHub CLI is not installed or not signed in. Install it from https://cli.github.com, run `gh auth login`, then run this again.'
     );
 
-  console.log(`This signs in to ${homeserver} and stores the token as the secret ${SECRET} in ${repo}.`);
+  console.log(`This signs in to ${homeserver} and stores the token as the secret ${secret} in ${repo}.`);
   console.log(
-    'Use the account that should post in the room. If its server is not the one above, change social/accounts.yml first.\n'
+    forPosts
+      ? 'Use the account that should post in the room. If its server is not the one above, change social/accounts.yml first.\n'
+      : 'It starts a new session for the account. The sessions and tokens of earlier runs keep working.\n'
   );
   const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
   const user = (await prompt.question('Matrix user name (like jellyrockbot or @jellyrockbot:matrix.org): ')).trim();
@@ -132,7 +172,7 @@ async function main(argv: string[]): Promise<number> {
   const login = await matrix(homeserver, '/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(loginBody(user, password)),
+    body: JSON.stringify(loginBody(user, password, deviceName)),
   });
   if (!login.ok) {
     const reason = typeof login.body.error === 'string' ? ` ${login.body.error}` : '';
@@ -151,26 +191,28 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const userId = typeof login.body.user_id === 'string' ? login.body.user_id : user;
-  if (!(await storeSecret(judged.token, repo))) {
+  if (!(await storeSecret(judged.token, secret, repo))) {
     await matrix(homeserver, '/logout', { method: 'POST', ...authorized }).catch(() => undefined);
     throw new Error(
       `Signed in as ${userId}, but \`gh secret set\` failed, so the new session was signed out again. Nothing was stored.`
     );
   }
-  console.log(`\nStored. ${SECRET} in ${repo} now holds a token for ${userId}.`);
+  console.log(`\nStored. ${secret} in ${repo} now holds a token for ${userId}.`);
 
-  // Posting needs the account to be in the room. Say so now, not on release night.
+  // The account has to be in the room. Say so now, not on release night.
   if (room) {
     const found = await matrix(homeserver, `/directory/room/${encodeURIComponent(room)}`, authorized);
     const joined = await matrix(homeserver, '/joined_rooms', authorized);
     const rooms = Array.isArray(joined.body.joined_rooms) ? joined.body.joined_rooms : [];
     if (found.ok && joined.ok && !rooms.includes(found.body.room_id))
-      console.log(`Heads up: ${userId} is not in ${room} yet. Join the room with that account before the first post.`);
+      console.log(
+        `Heads up: ${userId} is not in ${room} yet. Join the room with that account before the token is first used.`
+      );
   }
   console.log(
-    `The session shows in the account's device list as "${DEVICE_NAME}". Signing that session out ends the token.`
+    `The session shows in the account's device list as "${deviceName}". Signing that session out ends this token and no other.`
   );
-  console.log('To test it: Actions > Social posts > Run workflow > mode "check".');
+  if (forPosts) console.log('To test it: Actions > Social posts > Run workflow > mode "check".');
   return 0;
 }
 

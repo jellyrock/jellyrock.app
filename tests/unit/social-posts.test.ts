@@ -9,7 +9,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { anyDue } from '../../scripts/social/due.ts';
 import { toJpeg } from '../../scripts/social/images.ts';
-import { judgeLogin, loginBody, readMatrixSettings } from '../../scripts/social/matrix-token.ts';
+import { judgeLogin, loginBody, readMatrixSettings, readTarget } from '../../scripts/social/matrix-token.ts';
 import { Bluesky, Mastodon, Matrix, blueskyFacets, networksFromEnv } from '../../scripts/social/networks.ts';
 import type { Fetch, Network, PreparedImage } from '../../scripts/social/networks.ts';
 import {
@@ -657,6 +657,35 @@ test('the Matrix sign-in asks for no refresh token, and a token with an expiry i
   assert.match((judgeLogin({ access_token: 'abc', expires_in_ms: 300000 }) as { problem: string }).problem, /expiry/);
   assert.match((judgeLogin({ access_token: 'abc', refresh_token: 'r' }) as { problem: string }).problem, /expiry/);
   assert.match((judgeLogin({}) as { problem: string }).problem, /no token/);
+});
+
+test('a second Matrix token goes to the secret and repository the run names, in a session of its own', () => {
+  const posts = readTarget([]);
+  assert.deepEqual(posts, {
+    secret: 'MATRIX_ACCESS_TOKEN',
+    repo: 'jellyrock/jellyrock.app',
+    deviceName: 'JellyRock release posts (GitHub Actions)',
+  });
+  const reader = readTarget(['--secret', 'MATRIX_READ_TOKEN', '--repo', 'example-org/reader']);
+  assert.equal(reader.secret, 'MATRIX_READ_TOKEN');
+  assert.equal(reader.repo, 'example-org/reader');
+  assert.notEqual(reader.deviceName, posts.deviceName);
+  assert.match(reader.deviceName, /MATRIX_READ_TOKEN in example-org\/reader/);
+  assert.deepEqual(readTarget(['--repo', 'example-org/reader', '--secret', 'MATRIX_READ_TOKEN']), reader);
+
+  // No device_id: sending one would sign in to an existing session and end its token.
+  const body = loginBody('bot', 'pw', reader.deviceName);
+  assert.ok(!('device_id' in body));
+  assert.ok(!('refresh_token' in body));
+  assert.equal(body.initial_device_display_name, reader.deviceName);
+
+  assert.throws(() => readTarget(['--secret']), /needs a value/);
+  assert.throws(() => readTarget(['--secret', '--repo', 'a/b']), /needs a value/);
+  assert.throws(() => readTarget(['--secret', 'lower case']), /secret name/);
+  assert.throws(() => readTarget(['--secret', 'GITHUB_TOKEN']), /secret name/);
+  assert.throws(() => readTarget(['--repo', 'no-owner']), /owner\/name/);
+  assert.throws(() => readTarget(['--repo', 'a/b; rm -rf x']), /owner\/name/);
+  assert.throws(() => readTarget(['--room', 'x']), /Unknown option/);
 });
 
 test('the Matrix settings are read from the accounts file', () => {

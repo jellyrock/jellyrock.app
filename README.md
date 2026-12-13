@@ -444,12 +444,36 @@ To move the time of day, change the `21` here and `post_time` in
 
 #### The Matrix token
 
+`scripts/social/matrix-token.ts` is a small sign-in helper that comes with this workflow. Run
+it once, after the workflow is on `main`, from this repository's top folder on your own
+computer, with the [GitHub CLI](https://cli.github.com) signed in:
+
+```sh
+node scripts/social/matrix-token.ts
+```
+
+It asks for the posting account's user name and password, signs in to the server named in
+`social/accounts.yml`, and hands the token straight to `gh secret set`. The password and the
+token are never shown, printed, or written to a file.
+
 A token copied out of a Matrix app stops working within hours on
 matrix.org, because the app keeps swapping it for a new one. The script signs in with the
 password instead, without asking for a refresh token, which gives a session of its own whose
 token has no expiry. It lasts until that session is signed out, so leave the session named
 "JellyRock release posts (GitHub Actions)" in the account's device list alone. The posting
 account must be in the room. If the Monday check ever fails for Matrix, run the script again.
+
+Another job that uses the same Matrix account, for example one that reads the room from
+another repository, gets a token of its own from a second run. Name the secret and the
+repository to store it in:
+
+```sh
+node scripts/social/matrix-token.ts --secret <SECRET_NAME> --repo <owner/name>
+```
+
+Every run starts a new session and leaves the earlier ones working. The second session shows
+in the device list as "JellyRock <SECRET_NAME> in <owner/name> (GitHub Actions)". Signing one
+session out ends its token and no other.
 
 ### Adding short videos (future)
 
