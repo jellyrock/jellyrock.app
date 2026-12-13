@@ -282,6 +282,7 @@ either kind can't reach one.
 | Change screenshot order, sections or captions | The `groups` in jellyrock/screenshots' `screenshots.json`                                                                                                                                            |
 | Update donate / contact / privacy / terms     | [`src/pages/donate.astro`](src/pages/donate.astro), [`src/pages/contact.astro`](src/pages/contact.astro), [`src/pages/privacy.md`](src/pages/privacy.md), [`src/pages/terms.md`](src/pages/terms.md) |
 | Publish a News post                           | A Markdown file in [`src/content/news/`](src/content/news/). See [News](#news)                                                                                                                       |
+| Post a News post to social media              | A YAML file in `social/posts/`. See [Posts on Mastodon, Bluesky, and Matrix](#posts-on-mastodon-bluesky-and-matrix)                                                                                  |
 | Swap Umami website ID                         | [`src/components/common/Analytics.astro`](src/components/common/Analytics.astro)                                                                                                                     |
 | Change header/footer links                    | Edit in [`jellyrock/shared-ui`](https://github.com/jellyrock/shared-ui) (affects all sites)                                                                                                          |
 | Update branding assets                        | In jellyrock/jellyrock's `resources/branding/`, which the build copies ([Files fetched from upstream](#files-fetched-from-upstream))                                                                 |
@@ -317,6 +318,162 @@ image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # opti
 - The build resizes both kinds.
 - Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
 - `/news/` lists posts newest first, by `date`.
+
+### Posts on Mastodon, Bluesky, and Matrix
+
+A News post can bring its short posts with it. Add a file to `social/posts/`, named like the
+News post (`v3.6.0.yml` goes with `src/content/news/v3.6.0.md`), in the same pull request:
+
+```yaml
+# The day the posts go out, at 9 PM Eastern (post_time and time_zone in social/accounts.yml).
+# For another time of day, write it in full with its offset: 2026-12-14T10:00:00-05:00.
+post_at: 2026-12-14
+
+# Optional, up to 4, for Mastodon and Bluesky. A screenshot's name in jellyrock/screenshots
+# (en_US, without .webp), and its alt text.
+images:
+  - screenshot: moviesLibraryGrid
+    alt: A movie library in JellyRock, shown as a grid of posters with tabs across the top.
+
+# Leave a network out to skip it. Each text must contain the News link.
+mastodon: |
+  JellyRock v3.6.0 redesigns the library screens.
+
+  https://jellyrock.app/news/v3.6.0/
+
+  #JellyRock #Jellyfin #Roku
+bluesky: |
+  JellyRock v3.6.0 redesigns the library screens.
+
+  https://jellyrock.app/news/v3.6.0/
+
+  #JellyRock #Jellyfin #Roku
+matrix: |
+  JellyRock v3.6.0 is out. What's new: https://jellyrock.app/news/v3.6.0/
+```
+
+[`social-posts.yml`](.github/workflows/social-posts.yml) posts a file when all three are true:
+
+- Its time has come.
+- Its News page answers on the live site.
+- The account has no post with that News link yet. The run looks at each account first, and
+  posts nothing to an account it could not look at. That is what keeps a post from going out
+  twice, and it means a post you made by hand counts.
+
+Two things start the workflow:
+
+- **A call from outside, at 9 PM Eastern every day.** One cron line on a server that is always
+  on ([The 9 PM start](#the-9-pm-start)). It says "post what is due", so it never changes
+  between releases, and on a day without a post the run ends in seconds.
+- **GitHub's own schedule, once an hour, as the backup.** GitHub starts scheduled runs late at
+  busy times and sometimes drops them, which is why it is not the main start. It posts what a
+  missed start left behind, and its Gotify line says so when it did.
+
+A pull request that merges after its `post_at` posts on the next hourly run, for up to
+`late_window_hours` ([`social/accounts.yml`](social/accounts.yml), 24). Past that the post is
+left alone. To change a post's time, change `post_at` before it has gone out. A post that is
+out is never edited or deleted from here.
+
+`npm run check` reads every post file and names what is wrong: a text over its limit (500
+characters on Mastodon, where a link counts as 23, and 300 on Bluesky), a missing link or tag,
+a picture without alt text, or no News post of that name. To read the posts as they will go
+out, with their counts: `node scripts/social/run.ts preview`.
+
+When a network fails, the next runs try it again, 6 times in all, and post only where the post
+is still missing. The run's summary in the Actions tab says what happened, and the Gotify
+channel the deploys use gets a line when a post goes out or fails.
+
+**Run it by hand:** Actions > Social posts > Run workflow. `check` tests each account's token
+and posts nothing (it also runs by itself every Monday). `preview` prints the posts. `post`
+with a post's name looks at that post again, and with `late` ticked it posts past the late
+window.
+
+**One-time setup.** Nothing posts until these three repository secrets exist (Settings >
+Secrets and variables > Actions). A network without its secret is skipped by `check` and
+fails a post that names it.
+
+| Secret                  | Where it comes from                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MASTODON_ACCESS_TOKEN` | On the Mastodon server, signed in as the posting account: Preferences > Development > New application, with only `read:accounts`, `read:statuses`, `write:statuses`, and `write:media` ticked. Copy "Your access token". |
+| `BLUESKY_APP_PASSWORD`  | In Bluesky, signed in as the posting account: Settings > Privacy and security > App passwords > Add app password. Leave direct messages unticked.                                                                        |
+| `MATRIX_ACCESS_TOKEN`   | Run `node scripts/social/matrix-token.ts` on your own computer, signed in to the GitHub CLI. It asks for the posting account's user name and password, and stores the token as the secret without showing it.            |
+
+For the first two, `gh secret set MASTODON_ACCESS_TOKEN --repo jellyrock/jellyrock.app` asks
+for the value without showing it. The accounts themselves (server, handle, room) are in
+[`social/accounts.yml`](social/accounts.yml).
+
+GitHub switches off scheduled workflows in a public repository after 60 days without a
+commit, and sends an email first. That stops the backup and the Monday check, not the 9 PM
+start. Switch it back on under Actions > Social posts.
+
+#### The 9 PM start
+
+The server needs a GitHub token that can start workflows in this repository and nothing else
+GitHub lets you leave out. Create it on GitHub: your profile picture > Settings > Developer
+settings > Personal access tokens > Fine-grained tokens > Generate new token.
+
+- **Resource owner:** the organization that owns this repository.
+- **Expiration:** no expiration, or a date you put in your calendar. When it expires, the
+  backup schedule still posts, later.
+- **Repository access:** Only select repositories, and this repository alone.
+- **Permissions:** Repository permissions > Actions > Read and write. Nothing else.
+
+GitHub has no narrower grant: "Actions: write" on one repository is the smallest that can
+start a workflow, and it is not limited to this workflow. If the token leaked, its holder
+could start, cancel, or switch off any workflow in this repository, delete its run history,
+and approve workflow runs for pull requests from forks. They could not read or change code,
+secrets, settings, or anything in another repository, and could not make this workflow post
+anything but a post file that is on `main`. Delete the token on the same GitHub page to end
+it.
+
+Store it on the server in a file only you can read. This asks for it without showing it:
+
+```sh
+bash -c 'mkdir -p ~/.config/jellyrock && umask 077 && read -rsp "Token: " t && printf %s "$t" > ~/.config/jellyrock/social-posts-token'
+```
+
+Then add this one line with `crontab -e`. It looks every hour whether it is 9 PM in New York,
+so it stays right through daylight saving whatever the server's own time zone is:
+
+```text
+0 * * * * [ "$(TZ=America/New_York date +\%H)" = 21 ] && curl -fsS -m 30 -o /dev/null -X POST -H "Authorization: Bearer $(cat "$HOME/.config/jellyrock/social-posts-token")" -H "Accept: application/vnd.github+json" -d '{"ref":"main"}' https://api.github.com/repos/jellyrock/jellyrock.app/actions/workflows/social-posts.yml/dispatches
+```
+
+To move the time of day, change the `21` here and `post_time` in
+[`social/accounts.yml`](social/accounts.yml) together.
+
+#### The Matrix token
+
+`scripts/social/matrix-token.ts` is a small sign-in helper that comes with this workflow. Run
+it once, after the workflow is on `main`, from this repository's top folder on your own
+computer, with the [GitHub CLI](https://cli.github.com) signed in:
+
+```sh
+node scripts/social/matrix-token.ts
+```
+
+It asks for the posting account's user name and password, signs in to the server named in
+`social/accounts.yml`, and hands the token straight to `gh secret set`. The password and the
+token are never shown, printed, or written to a file.
+
+A token copied out of a Matrix app stops working within hours on
+matrix.org, because the app keeps swapping it for a new one. The script signs in with the
+password instead, without asking for a refresh token, which gives a session of its own whose
+token has no expiry. It lasts until that session is signed out, so leave the session named
+"JellyRock release posts (GitHub Actions)" in the account's device list alone. The posting
+account must be in the room. If the Monday check ever fails for Matrix, run the script again.
+
+Another job that uses the same Matrix account, for example one that reads the room from
+another repository, gets a token of its own from a second run. Name the secret and the
+repository to store it in:
+
+```sh
+node scripts/social/matrix-token.ts --secret <SECRET_NAME> --repo <owner/name>
+```
+
+Every run starts a new session and leaves the earlier ones working. The second session shows
+in the device list as "JellyRock <SECRET_NAME> in <owner/name> (GitHub Actions)". Signing one
+session out ends its token and no other.
 
 ### Adding short videos (future)
 

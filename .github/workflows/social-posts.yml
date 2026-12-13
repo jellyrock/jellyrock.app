@@ -1,0 +1,155 @@
+name: Social posts
+
+# Posts each file in social/posts/ to Mastodon, Bluesky, and Matrix when its time has come
+# (README: Posts on Mastodon, Bluesky, and Matrix). A post goes out only when its time has come,
+# its News page is live, and the account has no post with that News link yet.
+#
+# Nothing posts until the three secrets below are set and a post file is on main.
+on:
+  schedule:
+    # The backup, once an hour, off the hour. GitHub starts scheduled runs late at busy times and
+    # sometimes drops them, so the usual start is the call from outside (workflow_dispatch,
+    # below). This posts what a missed or late start left behind, and what merged after its time.
+    - cron: '17 * * * *'
+    # Mondays: check that each account's token still works, so a dead one shows before a release
+    # night. Keep this line the same as CHECK_CRON below.
+    - cron: '41 14 * * 1'
+  # The usual start: a timer outside GitHub calls this at the time of day posts go out (README:
+  # the cron line), with no inputs, which means "post what is due". Also the Run workflow button.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'post: post what is due. check: test the tokens. preview: print the posts.'
+        type: choice
+        options: [post, check, preview]
+        default: post
+      post:
+        description: 'Only this post (the file name without .yml). Needed for "late".'
+        type: string
+        default: ''
+      late:
+        description: 'Post it even though its time passed more than the late window ago.'
+        type: boolean
+        default: false
+
+concurrency:
+  group: social-posts
+  # Never stop a run halfway through posting. The next run waits, then looks at each account.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CHECK_CRON: '41 14 * * 1'
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    # A run can wait up to 10 minutes for a post's time.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # What earlier runs finished: which posts are out, and how often a failing one was tried.
+      # It only saves work. Without it a run looks at each account again and posts nothing twice.
+      - name: Restore run state
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .social-state
+          key: social-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: social-state-
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # Most runs end here, in seconds: no post is due. A start from outside goes through the
+      # same question, so the daily call costs nothing on a day without a post. Values passed via
+      # env, never inlined into the script.
+      - name: Decide what to do
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+          ONLY: ${{ inputs.post }}
+        run: |
+          mode=post; go=true
+          if [ "$EVENT" = workflow_dispatch ]; then
+            mode="${INPUT_MODE:-post}"
+          elif [ "$SCHEDULE" = "$CHECK_CRON" ]; then
+            mode=check
+          fi
+          if [ "$mode" = post ] && [ -z "$ONLY" ]; then
+            found="$(node scripts/social/due.ts)"
+            echo "$found"
+            go="$(printf '%s\n' "$found" | sed -n 's/^due=//p')"
+          fi
+          case "$mode" in post | check | preview) ;; *) echo "Unknown mode"; exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+      # The npm package.json's packageManager names, as in ci.yml.
+      - name: Setup npm
+        if: steps.plan.outputs.go == 'true'
+        run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+
+      - name: Install dependencies
+        if: steps.plan.outputs.go == 'true'
+        run: npm ci
+
+      # The only step that sees the account secrets.
+      - name: Run
+        id: run
+        if: steps.plan.outputs.go == 'true'
+        env:
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
+          MODE: ${{ steps.plan.outputs.mode }}
+          ONLY: ${{ inputs.post }}
+          LATE: ${{ inputs.late }}
+        run: |
+          args=("$MODE")
+          if [ "$MODE" != check ] && [ -n "$ONLY" ]; then args+=("$ONLY"); fi
+          if [ "$MODE" = post ] && [ "$LATE" = true ]; then args+=(--late); fi
+          node scripts/social/run.ts "${args[@]}"
+
+      - name: Save run state
+        if: ${{ always() && steps.run.outputs.state_changed == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .social-state
+          key: social-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Same channel as the deploy heartbeat (deploy.yml): a post that went out, a failure, or a
+      # token that stopped working. Values passed via env. No-op until GOTIFY_URL is set.
+      - name: Notify Gotify
+        if: ${{ always() && (steps.run.outputs.notify == 'true' || steps.run.outcome == 'failure' || steps.plan.outcome == 'failure') }}
+        env:
+          GOTIFY_URL: ${{ secrets.GOTIFY_URL }}
+          OUTCOME: ${{ steps.run.outcome }}
+          SUMMARY: ${{ steps.run.outputs.summary }}
+          POSTED: ${{ steps.run.outputs.posted }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -z "$GOTIFY_URL" ] && { echo "GOTIFY_URL unset, skipping"; exit 0; }
+          if [ "$OUTCOME" = success ]; then
+            title="Social posts ok"; priority=3
+          else
+            title="Social posts FAILED"; priority=8
+          fi
+          # A post that the backup schedule made means the start from outside did not get there
+          # first: worth a look, unless the post merged after its time.
+          by=""
+          if [ "$POSTED" = true ] && [ "$EVENT" = schedule ]; then
+            by=" (posted by GitHub's backup schedule, not by the start from outside)"
+          fi
+          curl -fsS -m 10 "$GOTIFY_URL" \
+            --form-string "priority=${priority}" \
+            --form-string "title=${title}" \
+            --form-string "message=${SUMMARY:-The run failed before it could say why.}${by}
+          Run: ${RUN_URL}" || true
