@@ -11,7 +11,7 @@ defineSiteTests({
   test,
   expect,
   distDir: process.env.DIST_DIR || 'dist',
-  requiredPages: ['/', '/install/', '/features/', '/screenshots/', '/companion-plugin/'],
+  requiredPages: ['/', '/install/', '/features/', '/screenshots/', '/companion-plugin/', '/news/'],
 });
 
 interface BuiltCards {
@@ -161,4 +161,17 @@ test.describe('companion page', () => {
     const links = page.locator('#all-features a[href="/companion-plugin/"]');
     await expect(links).toHaveText(https.map((n) => n.text));
   });
+});
+
+test('news lists each post, and its title opens it', async ({ page }) => {
+  await page.goto('/news/');
+  const posts = page.locator('[data-news-post]');
+  expect(await posts.count(), 'the News page lists at least one post').toBeGreaterThan(0);
+
+  const newest = posts.first();
+  const slug = await newest.getAttribute('data-news-post');
+  const title = (await newest.locator('h2').innerText()).trim();
+  await newest.locator('h2 a').click();
+  await expect(page).toHaveURL((url) => url.pathname === `/news/${slug}/`);
+  await expect(page.locator('h1')).toHaveText(title);
 });

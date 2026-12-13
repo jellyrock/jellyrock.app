@@ -1,0 +1,59 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Layout from '~/layouts/PageLayout.astro';
+import HeroText from '~/components/widgets/HeroText.astro';
+import { getFormattedDate } from '~/utils/utils';
+
+const metadata = {
+  title: 'News',
+  description: 'New JellyRock releases, and a closer look at what is in them.',
+};
+
+// Newest first. Two posts on the same day keep a steady order.
+const posts = (await getCollection('news')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf() || a.id.localeCompare(b.id)
+);
+---
+
+<Layout metadata={metadata}>
+  <HeroText>
+    <Fragment slot="title">News</Fragment>
+    <Fragment slot="subtitle">New releases, and a closer look at what's in them.</Fragment>
+  </HeroText>
+
+  <section class="px-4 pb-20">
+    <div class="max-w-4xl mx-auto space-y-12">
+      {posts.map((post) => (
+        <article
+          class:list={['grid gap-6 md:gap-8 md:items-center', post.data.image && 'md:grid-cols-2']}
+          data-news-post={post.id}
+        >
+          {post.data.image && (
+            // The title below is the link a screen reader announces; this one repeats it for the eye.
+            <a href={`/news/${post.id}/`} tabindex="-1" aria-hidden="true">
+              <Image
+                src={post.data.image}
+                alt=""
+                widths={[400, 800]}
+                sizes="(max-width: 768px) 100vw, 400px"
+                class="rounded-lg shadow-lg w-full"
+              />
+            </a>
+          )}
+          <div>
+            <time datetime={post.data.date.toISOString().slice(0, 10)} class="text-sm text-muted">
+              {getFormattedDate(post.data.date)}
+            </time>
+            <h2 class="mt-1 text-2xl font-bold font-heading leading-tight" style="color: var(--jr-text-primary)">
+              <a href={`/news/${post.id}/`} class="hover:underline">
+                {post.data.title}
+              </a>
+            </h2>
+            <p class="mt-2 text-lg text-muted">{post.data.description}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</Layout>

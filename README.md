@@ -281,9 +281,42 @@ either kind can't reach one.
 | Add/replace screenshots                       | In jellyrock/screenshots (a reviewed pull request there), which the build copies ([Files fetched from upstream](#files-fetched-from-upstream)). To preview one first, see that section               |
 | Change screenshot order, sections or captions | The `groups` in jellyrock/screenshots' `screenshots.json`                                                                                                                                            |
 | Update donate / contact / privacy / terms     | [`src/pages/donate.astro`](src/pages/donate.astro), [`src/pages/contact.astro`](src/pages/contact.astro), [`src/pages/privacy.md`](src/pages/privacy.md), [`src/pages/terms.md`](src/pages/terms.md) |
+| Publish a News post                           | A Markdown file in [`src/content/news/`](src/content/news/). See [News](#news)                                                                                                                       |
 | Swap Umami website ID                         | [`src/components/common/Analytics.astro`](src/components/common/Analytics.astro)                                                                                                                     |
 | Change header/footer links                    | Edit in [`jellyrock/shared-ui`](https://github.com/jellyrock/shared-ui) (affects all sites)                                                                                                          |
 | Update branding assets                        | In jellyrock/jellyrock's `resources/branding/`, which the build copies ([Files fetched from upstream](#files-fetched-from-upstream))                                                                 |
+
+### News
+
+Each post on [`/news/`](https://jellyrock.app/news/) is one Markdown file in
+[`src/content/news/`](src/content/news/). The file name is the post's address:
+`v3.6.0.md` is `/news/v3.6.0/`. Use lowercase letters, digits, dots and hyphens.
+For a release, use the version, written in full.
+
+The file starts with these fields ([`src/content.config.ts`](src/content.config.ts)
+checks them):
+
+```yaml
+---
+title: 'JellyRock v3.6.0: library tabs, a grid you size, and a new SyncPlay engine'
+description: 'One or two sentences. /news/ shows them under the title, and so do link previews.'
+date: 2026-12-12
+image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # optional: the picture /news/ and link previews show
+---
+```
+
+- Start the body at the first paragraph. The page adds the title as its heading, so sections
+  start at `##`.
+- For a picture, use a screenshot from jellyrock/screenshots, which the build copies
+  ([Files fetched from upstream](#files-fetched-from-upstream)):
+  `![What the picture shows](~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp)`.
+  The post then shows that screenshot as it is upstream today. If it is renamed or deleted
+  there, the build fails and names the missing file.
+- A picture that is not a screenshot goes in a folder beside the post, named like the file
+  (`v3.6.0/`), with a relative path: `![What the picture shows](./v3.6.0/chart.webp)`.
+- The build resizes both kinds.
+- Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
+- `/news/` lists posts newest first, by `date`.
 
 ### Adding short videos (future)
 
