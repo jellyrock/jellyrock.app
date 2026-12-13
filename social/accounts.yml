@@ -1,0 +1,29 @@
+# The accounts release posts go out from (README: Posts on Mastodon, Bluesky, and Matrix).
+# Nothing here is a secret. Each account's token is a GitHub secret, named in the README.
+
+# The site the posts link to. Every post links its News page: <site>/news/<name>/.
+site: https://jellyrock.app
+
+# How run summaries show a post's time. A post's own time always carries its offset.
+time_zone: America/New_York
+
+# A post still goes out when its time passed up to this many hours ago, for example when its
+# pull request merges late. Past that it is left alone, and only a run by hand posts it.
+late_window_hours: 24
+
+# Every Mastodon and Bluesky post carries these.
+required_tags: ['#JellyRock', '#Jellyfin', '#Roku']
+
+mastodon:
+  server: https://techhub.social
+  # The server's limit for one post. A link counts as 23 characters.
+  max_characters: 500
+
+bluesky:
+  service: https://bsky.social
+  handle: jellyrock.app
+
+matrix:
+  # The homeserver the posting account signs in to, and the room it posts in.
+  homeserver: https://matrix.org
+  room: '#jellyrock-app:matrix.org'
