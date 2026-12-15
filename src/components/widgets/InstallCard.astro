@@ -1,0 +1,29 @@
+---
+// The card that ends a page for someone deciding whether to try JellyRock: install it, or read the
+// source. The homepage, each feature page and each News post end with it.
+import CallToAction from '~/components/widgets/CallToAction.astro';
+---
+
+<CallToAction
+  id="install-card"
+  actions={[
+    {
+      variant: 'primary',
+      text: 'Install',
+      href: '/install/',
+      icon: 'tabler:download',
+    },
+    {
+      text: 'View Source',
+      href: 'https://github.com/jellyrock/jellyrock',
+      target: '_blank',
+      icon: 'tabler:brand-github',
+    },
+  ]}
+>
+  <Fragment slot="title">
+    Ready to try <span class="text-accent">JellyRock</span>?
+  </Fragment>
+
+  <Fragment slot="subtitle"> Install JellyRock from the Roku Channel Store and start streaming in minutes. </Fragment>
+</CallToAction>

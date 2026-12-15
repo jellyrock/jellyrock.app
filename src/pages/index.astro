@@ -5,7 +5,7 @@ import Layout from '~/layouts/PageLayout.astro';
 import Hero from '~/components/widgets/Hero.astro';
 import FeatureSection from '~/components/widgets/FeatureSection.astro';
 import NewBadge from '~/components/ui/NewBadge.astro';
-import CallToAction from '~/components/widgets/CallToAction.astro';
+import InstallCard from '~/components/widgets/InstallCard.astro';
 import Button from '~/components/ui/Button.astro';
 
 import { siteFeatures } from '~/data/site-features';
@@ -144,28 +144,7 @@ const hasMoreScreenshots = screenshots.length > galleryScreenshots.length;
     </div>
   </section>
 
-  <CallToAction
-    actions={[
-      {
-        variant: 'primary',
-        text: 'Install',
-        href: '/install/',
-        icon: 'tabler:download',
-      },
-      {
-        text: 'View Source',
-        href: 'https://github.com/jellyrock/jellyrock',
-        target: '_blank',
-        icon: 'tabler:brand-github',
-      },
-    ]}
-  >
-    <Fragment slot="title">
-      Ready to try <span class="text-accent">JellyRock</span>?
-    </Fragment>
-
-    <Fragment slot="subtitle"> Install JellyRock from the Roku Channel Store and start streaming in minutes. </Fragment>
-  </CallToAction>
+  <InstallCard />
 </Layout>
 
 <script>

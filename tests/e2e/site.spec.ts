@@ -11,7 +11,7 @@ defineSiteTests({
   test,
   expect,
   distDir: process.env.DIST_DIR || 'dist',
-  requiredPages: ['/', '/install/', '/features/', '/screenshots/', '/companion-plugin/', '/news/'],
+  requiredPages: ['/', '/install/', '/features/', '/faq/', '/screenshots/', '/companion-plugin/', '/news/'],
 });
 
 interface BuiltCards {
@@ -117,6 +117,33 @@ test('features page lists every feature, with what each one needs', async ({ pag
   await expect(
     page.getByText(`It comes in ${built.languages} languages and works with ${built.serverRange}.`)
   ).toBeVisible();
+});
+
+test('each feature card opens its page, which says what it needs and links to its guide', async ({ page }) => {
+  const built = await builtCards(page);
+  const features = built.all.filter((c) => c.guide);
+  expect(features.length, 'the catalog has released features').toBeGreaterThan(0);
+  for (const card of features) {
+    expect(card.url).toBe(`/features/${card.slug}/`);
+    await page.goto(card.url!);
+    await expect(page.locator('h1')).toHaveText(card.title);
+    await expect(page.locator('[data-feature-pitch]')).toHaveText(card.pitch);
+    await expect(page.locator('[data-feature-intro]')).toHaveCount(card.intro ? 1 : 0);
+    await expect(page.locator('[data-feature-needs] > li')).toHaveText((card.pageNeeds ?? []).map((n) => n.text));
+    await expect(page.locator('[data-feature-guide]')).toHaveAttribute('href', card.guide!);
+    await expect(page.locator('#install-card').getByRole('link', { name: 'Install' })).toHaveAttribute(
+      'href',
+      '/install/'
+    );
+  }
+});
+
+test('the FAQ names the server range and the language count from the catalog', async ({ page }) => {
+  const built = await builtCards(page);
+  await page.goto('/faq/');
+  await expect(page.locator('[data-faq-server]')).toHaveText(built.serverRange);
+  await expect(page.locator('[data-faq-languages]')).toHaveText(String(built.languages));
+  await expect(page.getByText(/does it cost|price|free/i)).toHaveCount(0);
 });
 
 test.describe('companion page', () => {

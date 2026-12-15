@@ -230,6 +230,15 @@ when the catalog changes, and that deploys.
 - **A slug with no icon** gets a default icon and a build warning, never a
   failure. The daily feature-drift watcher also opens its tracking issue for it,
   so `/audit-features` adds the icon to `src/data/feature-icons.json`.
+- **Feature pages:** each released feature has a page at `/features/<slug>/`
+  ([`src/pages/features/[slug].astro`](src/pages/features/[slug].astro)), and
+  its card links there. The page shows the pitch, the guide's opening paragraph
+  (`intro`), the gallery screens the guide lists (`screenshots`), what it needs,
+  a button to its guide on docs.jellyrock.app, and the install card. How to use
+  a feature, and what to do when it doesn't work, stay in the guide.
+- **FAQ:** [`src/pages/faq.astro`](src/pages/faq.astro) answers questions people
+  ask before they install. It reads the Roku OS floor, the server range, and the
+  language count from the catalog. Never add a question about price.
 - **New:** a feature released in the last 90 days shows "New in vX.Y" and
   appears in the homepage's **New in JellyRock**. A weekly deploy expires it.
 - **A catalog the site can't use** (unreadable, or a `schema` other than 1)
