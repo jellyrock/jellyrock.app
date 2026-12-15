@@ -316,8 +316,33 @@ image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # opti
 - A picture that is not a screenshot goes in a folder beside the post, named like the file
   (`v3.6.0/`), with a relative path: `![What the picture shows](./v3.6.0/chart.webp)`.
 - The build resizes both kinds.
-- Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
+- Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`. Readers
+  see only the link text, and a link without the slash would cost them a redirect. A full
+  address that people read and share, like the News link in the short posts, goes without the
+  slash: `https://jellyrock.app/news/v3.6.1`.
 - `/news/` lists posts newest first, by `date`.
+
+A release post (one named for its version) has three fixed lines, word for word, with the
+version changed. [`scripts/news/format.ts`](scripts/news/format.ts) holds them, and
+`npm run check` fails a release post that drops, rewords, or moves one:
+
+```markdown
+JellyRock v3.6.1 is out. (Your own first paragraph.)
+
+New to JellyRock? It's an open source Jellyfin client for Roku. [Install it on your Roku](/install/).
+
+(Your sections.)
+
+The [v3.6.1 release notes](https://github.com/jellyrock/jellyrock/releases/tag/v3.6.1) list every change.
+
+I build JellyRock on my own, in my spare time. If it's earned a spot on your home screen, here's how to say thanks.
+
+[Support JellyRock](/donate/)
+```
+
+- The opening is always the second paragraph.
+- The release notes line stands alone, just before the support lines. A link to a feature's
+  guide goes in the section about that feature, never in this line.
 
 ### Posts on Mastodon, Bluesky, and Matrix
 
