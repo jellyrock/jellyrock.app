@@ -1,7 +1,7 @@
 // The three places a post goes: Mastodon, Bluesky, and a Matrix room. Each one can check its
 // credentials, find a post it already made with a given link, and post. `fetch` is passed in, so
 // the unit tests run every request against a stand-in and nothing here is tried on a real account.
-import { findLinks, findTags } from './post-file.ts';
+import { carriesLink, findLinks, findTags } from './post-file.ts';
 import type { Accounts, NetworkName } from './post-file.ts';
 
 export type Fetch = typeof fetch;
@@ -117,7 +117,7 @@ export class Mastodon implements Network {
     );
     const statuses = (await response.json()) as { url?: string; uri: string; content: string }[];
     // A post's content is HTML, and its link's address is in the href as written.
-    const found = statuses.find((status) => status.content.includes(link));
+    const found = statuses.find((status) => carriesLink(status.content, link));
     return found ? (found.url ?? found.uri) : undefined;
   }
 
@@ -236,8 +236,10 @@ export class Bluesky implements Network {
     const found = feed.find(
       ({ post }) =>
         post.author.handle.toLowerCase() === this.handle &&
-        ((post.record.text ?? '').includes(link) ||
-          (post.record.facets ?? []).some((facet) => (facet.features ?? []).some((feature) => feature.uri === link)))
+        (carriesLink(post.record.text ?? '', link) ||
+          (post.record.facets ?? []).some((facet) =>
+            (facet.features ?? []).some((feature) => feature.uri !== undefined && carriesLink(feature.uri, link))
+          ))
     );
     return found ? this.postUrl(found.post.uri) : undefined;
   }
@@ -342,7 +344,8 @@ export class Matrix implements Network {
       chunk: { event_id: string; sender: string; content?: { body?: unknown } }[];
     };
     const found = chunk.find(
-      (event) => event.sender === userId && typeof event.content?.body === 'string' && event.content.body.includes(link)
+      (event) =>
+        event.sender === userId && typeof event.content?.body === 'string' && carriesLink(event.content.body, link)
     );
     return found ? this.eventUrl(roomId, found.event_id) : undefined;
   }

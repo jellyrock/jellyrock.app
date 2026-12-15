@@ -142,7 +142,17 @@ export function parseAccounts(text: string): Accounts {
 
 export const loadAccounts = (file = ACCOUNTS_FILE): Accounts => parseAccounts(fs.readFileSync(file, 'utf8'));
 
-export const newsLink = (accounts: Accounts, name: string) => `${accounts.site}/news/${name}/`;
+/** A News post's link as the posts write it, with no trailing slash. The server redirects it to
+ * the page at `newsPage()`. */
+export const newsLink = (accounts: Accounts, name: string) => `${accounts.site}/news/${name}`;
+
+/** The address the server answers with the News page itself: the link with its trailing slash. */
+export const newsPage = (link: string) => `${link}/`;
+
+/** Does the text carry `link` as a whole link? A trailing slash counts too, as in a post made by
+ * hand or before the posts dropped it, but a longer address does not: v3.6.10 is not v3.6.1. */
+export const carriesLink = (text: string, link: string) =>
+  findLinks(text).some(({ url }) => url === link || url === newsPage(link));
 
 const POST_KEYS = new Set(['post_at', 'images', ...NETWORKS]);
 
@@ -193,8 +203,10 @@ export function parsePost(name: string, fileText: string, accounts: Accounts, ne
     }
     const text = value.trim();
     texts[network] = text;
-    if (!findLinks(text).some((found) => found.url === link))
-      errors.push(`${network}: the text must contain the link ${link}`);
+    const links = findLinks(text).map((found) => found.url);
+    if (links.includes(newsPage(link)))
+      errors.push(`${network}: write the link without its trailing slash, as ${link}`);
+    else if (!links.includes(link)) errors.push(`${network}: the text must contain the link ${link}`);
   }
   if (Object.keys(texts).length === 0 && !NETWORKS.some((network) => raw[network] !== undefined))
     errors.push(`there is no text. Add at least one of: ${NETWORKS.join(', ')}`);
