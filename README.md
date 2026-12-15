@@ -344,7 +344,7 @@ Pictures follow the sections:
 - The `image` field is the post's lead picture. A feature release's short posts use the same
   one ([Posts on Mastodon, Bluesky, and Matrix](#posts-on-mastodon-bluesky-and-matrix)).
 
-A release post (one named for its version) has three fixed lines, word for word, with the
+A release post (one named for its version) has two fixed lines, word for word, with the
 version changed. [`scripts/news/format.ts`](scripts/news/format.ts) holds them, and
 `npm run check` fails a release post that drops, rewords, or moves one:
 
@@ -356,15 +356,12 @@ New to JellyRock? It's an open source Jellyfin client for Roku. [Install it on y
 (Your sections.)
 
 The [v3.6.1 release notes](https://github.com/jellyrock/jellyrock/releases/tag/v3.6.1) list every change.
-
-I build JellyRock on my own, in my spare time. If it's earned a spot on your home screen, here's how to say thanks.
-
-[Support JellyRock](/donate/)
 ```
 
 - The opening is always the second paragraph.
-- The release notes line stands alone, just before the support lines. A link to a feature's
-  guide goes in the section about that feature, never in this line.
+- The release notes line stands alone, and ends the post. A link to a feature's guide goes in
+  the section about that feature, never in this line.
+- The post asks for nothing after it: the install card under every News post closes the page.
 
 ### Posts on Mastodon, Bluesky, and Matrix
 

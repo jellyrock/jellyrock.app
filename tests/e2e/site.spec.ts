@@ -190,7 +190,7 @@ test.describe('companion page', () => {
   });
 });
 
-test('news lists each post, and its title opens it', async ({ page }) => {
+test('news lists each post, and its title opens it, with the install card under it', async ({ page }) => {
   await page.goto('/news/');
   const posts = page.locator('[data-news-post]');
   expect(await posts.count(), 'the News page lists at least one post').toBeGreaterThan(0);
@@ -201,4 +201,8 @@ test('news lists each post, and its title opens it', async ({ page }) => {
   await newest.locator('h2 a').click();
   await expect(page).toHaveURL((url) => url.pathname === `/news/${slug}/`);
   await expect(page.locator('h1')).toHaveText(title);
+  await expect(page.locator('#install-card').getByRole('link', { name: 'Install' })).toHaveAttribute(
+    'href',
+    '/install/'
+  );
 });
