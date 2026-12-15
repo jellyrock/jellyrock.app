@@ -319,6 +319,28 @@ image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # opti
 - Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
 - `/news/` lists posts newest first, by `date`.
 
+A release post (one named for its version) has three fixed lines, word for word, with the
+version changed. [`scripts/news/format.ts`](scripts/news/format.ts) holds them, and
+`npm run check` fails a release post that drops, rewords, or moves one:
+
+```markdown
+JellyRock v3.6.1 is out. (Your own first paragraph.)
+
+New to JellyRock? It's an open source Jellyfin client for Roku. [Install it on your Roku](/install/).
+
+(Your sections.)
+
+The [v3.6.1 release notes](https://github.com/jellyrock/jellyrock/releases/tag/v3.6.1) list every change.
+
+I build JellyRock on my own, in my spare time. If it's earned a spot on your home screen, here's how to say thanks.
+
+[Support JellyRock](/donate/)
+```
+
+- The opening is always the second paragraph.
+- The release notes line stands alone, just before the support lines. A link to a feature's
+  guide goes in the section about that feature, never in this line.
+
 ### Posts on Mastodon, Bluesky, and Matrix
 
 A News post can bring its short posts with it. Add a file to `social/posts/`, named like the
