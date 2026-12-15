@@ -316,7 +316,10 @@ image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # opti
 - A picture that is not a screenshot goes in a folder beside the post, named like the file
   (`v3.6.0/`), with a relative path: `![What the picture shows](./v3.6.0/chart.webp)`.
 - The build resizes both kinds.
-- Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`.
+- Link to this site's pages by path, with the trailing slash: `/install/`, `/donate/`. Readers
+  see only the link text, and a link without the slash would cost them a redirect. A full
+  address that people read and share, like the News link in the short posts, goes without the
+  slash: `https://jellyrock.app/news/v3.6.1`.
 - `/news/` lists posts newest first, by `date`.
 
 A release post (one named for its version) has three fixed lines, word for word, with the
