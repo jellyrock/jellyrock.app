@@ -382,22 +382,25 @@ matrix: |
 
 - Its time has come.
 - Its News page answers on the live site.
-- The account has no post with that News link yet, with or without a trailing slash. The run looks at each account first, and
-  posts nothing to an account it could not look at. That is what keeps a post from going out
-  twice, and it means a post you made by hand counts.
+- The account has no post with that News link yet, with or without a trailing slash. The run
+  looks at each account first, and posts nothing to an account it could not look at. That is
+  what keeps a post from going out twice, and it means a post you made by hand counts.
 
-Two things start the workflow:
+Three things start the workflow. Each one says "post what is due", so none changes between
+releases, and on a day without a post the run ends in seconds:
 
 - **A call from outside, at 9 PM Eastern every day.** One cron line on a server that is always
-  on ([The 9 PM start](#the-9-pm-start)). It says "post what is due", so it never changes
-  between releases, and on a day without a post the run ends in seconds.
+  on ([The 9 PM start](#the-9-pm-start)). This is what posts on time.
+- **Each deploy of `main` that succeeds.** A pull request that merges after its `post_at` posts
+  as soon as its News page is live, without waiting for 9 PM. A post that is not due yet still
+  waits for its time.
 - **GitHub's own schedule, once an hour, as the backup.** GitHub starts scheduled runs late at
-  busy times and sometimes drops them, which is why it is not the main start. It posts what a
-  missed start left behind, and its Gotify line says so when it did.
+  busy times and sometimes drops them for hours, which is why it is not a main start. It posts
+  what a missed start left behind, and its Gotify line says so when it did.
 
-A pull request that merges after its `post_at` posts on the next hourly run, for up to
-`late_window_hours` ([`social/accounts.yml`](social/accounts.yml), 24). Past that the post is
-left alone. To change a post's time, change `post_at` before it has gone out. A post that is
+A post goes out for up to `late_window_hours` after its `post_at`
+([`social/accounts.yml`](social/accounts.yml), 72). Past that the post is left alone, and only
+a run by hand with `late` ticked posts it. To change a post's time, change `post_at` before it has gone out. A post that is
 out is never edited or deleted from here.
 
 `npm run check` reads every post file and names what is wrong: a text over its limit (500

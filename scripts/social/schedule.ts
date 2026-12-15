@@ -15,7 +15,7 @@ export const MAX_TRIES = 6;
 /** A post whose News page is still not live this long after its time counts as a failed try. */
 export const NEWS_PAGE_GRACE_MS = 30 * 60 * 1000;
 export const ACCOUNTS_FILE = 'social/accounts.yml';
-export const DEFAULT_LATE_WINDOW_HOURS = 24;
+export const DEFAULT_LATE_WINDOW_HOURS = 72;
 
 /** A post file's name is its News post's name: v3.6.0.yml goes with /news/v3.6.0/. */
 export const POST_NAME = /^[a-z0-9]+([.-][a-z0-9]+)*$/;

@@ -1,7 +1,8 @@
 # The accounts release posts go out from (README: Posts on Mastodon, Bluesky, and Matrix).
 # Nothing here is a secret. Each account's token is a GitHub secret, named in the README.
 
-# The site the posts link to. Every post links its News page: <site>/news/<name>/.
+# The site the posts link to. Every post links its News page: <site>/news/<name>, with no
+# trailing slash.
 site: https://jellyrock.app
 
 # When a post goes out on its day. A post file gives a date, as in post_at: 2026-12-14, and
@@ -11,8 +12,9 @@ post_time: '21:00'
 time_zone: America/New_York
 
 # A post still goes out when its time passed up to this many hours ago, for example when its
-# pull request merges late. Past that it is left alone, and only a run by hand posts it.
-late_window_hours: 24
+# pull request merges late or a release night passes over a weekend. Past that it is left alone,
+# and only a run by hand posts it.
+late_window_hours: 72
 
 # Every Mastodon and Bluesky post carries these.
 required_tags: ['#JellyRock', '#Jellyfin', '#Roku']

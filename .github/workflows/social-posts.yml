@@ -6,10 +6,18 @@ name: Social posts
 #
 # Nothing posts until the three secrets below are set and a post file is on main.
 on:
+  # A post that merges after its time goes out as soon as its News page is live: the deploy that
+  # put the page up starts this run. Like the call from outside, it means "post what is due" and
+  # never carries inputs, so a post that is not due yet still waits for its time.
+  workflow_run:
+    workflows: ['Deploy Homepage']
+    types: [completed]
+    branches: [main]
   schedule:
     # The backup, once an hour, off the hour. GitHub starts scheduled runs late at busy times and
-    # sometimes drops them, so the usual start is the call from outside (workflow_dispatch,
-    # below). This posts what a missed or late start left behind, and what merged after its time.
+    # sometimes drops them for hours, so the usual starts are the call from outside
+    # (workflow_dispatch, below) and the deploy (workflow_run, above). This posts what a missed
+    # start left behind.
     - cron: '17 * * * *'
     # Mondays: check that each account's token still works, so a dead one shows before a release
     # night. Keep this line the same as CHECK_CRON below.
@@ -45,6 +53,8 @@ env:
 
 jobs:
   post:
+    # A deploy that failed or was cancelled put no page up, so it starts nothing.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     # A run can wait up to 10 minutes for a post's time.
     timeout-minutes: 30
@@ -73,8 +83,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
-          INPUT_MODE: ${{ inputs.mode }}
-          ONLY: ${{ inputs.post }}
+          # Inputs exist only on a start by hand or from outside. Every other start posts what is
+          # due, with no single post and no late.
+          INPUT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.post || '' }}
         run: |
           mode=post; go=true
           if [ "$EVENT" = workflow_dispatch ]; then
@@ -109,8 +121,8 @@ jobs:
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
           MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
           MODE: ${{ steps.plan.outputs.mode }}
-          ONLY: ${{ inputs.post }}
-          LATE: ${{ inputs.late }}
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.post || '' }}
+          LATE: ${{ github.event_name == 'workflow_dispatch' && inputs.late || false }}
         run: |
           args=("$MODE")
           if [ "$MODE" != check ] && [ -n "$ONLY" ]; then args+=("$ONLY"); fi
@@ -142,8 +154,8 @@ jobs:
           else
             title="Social posts FAILED"; priority=8
           fi
-          # A post that the backup schedule made means the start from outside did not get there
-          # first: worth a look, unless the post merged after its time.
+          # A post that the backup schedule made means neither the start from outside nor the
+          # deploy got there first: worth a look.
           by=""
           if [ "$POSTED" = true ] && [ "$EVENT" = schedule ]; then
             by=" (posted by GitHub's backup schedule, not by the start from outside)"

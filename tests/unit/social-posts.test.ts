@@ -133,7 +133,7 @@ test('a post is due from the lead before its time until the late window ends', (
 test('the late window is read from the accounts file, with a default', () => {
   assert.equal(readLateWindowHours(ACCOUNTS_TEXT), 24);
   assert.equal(readLateWindowHours('late_window_hours: 6 # short\n'), 6);
-  assert.equal(readLateWindowHours('site: x\n'), 24);
+  assert.equal(readLateWindowHours('site: x\n'), 72);
 });
 
 test('state that is missing or damaged reads as empty', () => {
