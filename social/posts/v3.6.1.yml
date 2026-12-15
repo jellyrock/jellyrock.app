@@ -1,0 +1,26 @@
+# v3.6.1 reached devices on 2026-12-14 at 9 PM Eastern. This file merged after that, so the
+# next hourly run posts it, inside the 24 hour late window.
+post_at: 2026-12-14
+
+mastodon: |
+  JellyRock v3.6.1 is now live on the Roku Channel Store!
+
+  This bugfix release steadies the Live TV guide and keeps FLAC songs playing when seeking isn't possible.
+
+  Full details: https://jellyrock.app/news/v3.6.1
+
+  #JellyRock #Jellyfin #Roku
+bluesky: |
+  JellyRock v3.6.1 is now live on the Roku Channel Store!
+
+  This bugfix release steadies the Live TV guide and keeps FLAC songs playing when seeking isn't possible.
+
+  Full details: https://jellyrock.app/news/v3.6.1
+
+  #JellyRock #Jellyfin #Roku
+matrix: |
+  JellyRock v3.6.1 is now live on the Roku Channel Store!
+
+  This bugfix release steadies the Live TV guide and keeps FLAC songs playing when seeking isn't possible.
+
+  Full details: https://jellyrock.app/news/v3.6.1

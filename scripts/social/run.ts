@@ -19,6 +19,7 @@ import {
   formatTime,
   loadAccounts,
   mastodonLength,
+  newsPage,
   parsePost,
   readNewsNames,
   readPostFiles,
@@ -91,7 +92,7 @@ export async function publish(post: Post, options: RunOptions): Promise<PostRepo
     report.note = `its time, ${when}, passed more than ${accounts.lateWindowHours} hours ago, so it is left alone`;
     return report;
   }
-  if (!(await newsPageLive(post.link, fetchImpl))) {
+  if (!(await newsPageLive(newsPage(post.link), fetchImpl))) {
     report.note = `waiting: ${post.link} is not live yet`;
     if (now() > post.postAt + NEWS_PAGE_GRACE_MS) {
       report.note = `FAILED: ${post.link} is still not live, past the post's time, ${when}`;

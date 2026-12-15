@@ -335,28 +335,29 @@ images:
   - screenshot: moviesLibraryGrid
     alt: A movie library in JellyRock, shown as a grid of posters with tabs across the top.
 
-# Leave a network out to skip it. Each text must contain the News link.
+# Leave a network out to skip it. Each text must contain the News link, written without a
+# trailing slash: it looks cleaner, and the server redirects it to the page.
 mastodon: |
   JellyRock v3.6.0 redesigns the library screens.
 
-  https://jellyrock.app/news/v3.6.0/
+  https://jellyrock.app/news/v3.6.0
 
   #JellyRock #Jellyfin #Roku
 bluesky: |
   JellyRock v3.6.0 redesigns the library screens.
 
-  https://jellyrock.app/news/v3.6.0/
+  https://jellyrock.app/news/v3.6.0
 
   #JellyRock #Jellyfin #Roku
 matrix: |
-  JellyRock v3.6.0 is out. What's new: https://jellyrock.app/news/v3.6.0/
+  JellyRock v3.6.0 is out. What's new: https://jellyrock.app/news/v3.6.0
 ```
 
 [`social-posts.yml`](.github/workflows/social-posts.yml) posts a file when all three are true:
 
 - Its time has come.
 - Its News page answers on the live site.
-- The account has no post with that News link yet. The run looks at each account first, and
+- The account has no post with that News link yet, with or without a trailing slash. The run looks at each account first, and
   posts nothing to an account it could not look at. That is what keeps a post from going out
   twice, and it means a post you made by hand counts.
 

@@ -14,6 +14,7 @@ import { Bluesky, Mastodon, Matrix, blueskyFacets, networksFromEnv } from '../..
 import type { Fetch, Network, PreparedImage } from '../../scripts/social/networks.ts';
 import {
   blueskyLength,
+  carriesLink,
   loadAccounts,
   mastodonLength,
   parseAccounts,
@@ -52,7 +53,7 @@ matrix:
   room: '#room:matrix.test'
 `;
 const accounts: Accounts = parseAccounts(ACCOUNTS_TEXT);
-const LINK = 'https://example.test/news/v9.9.9/';
+const LINK = 'https://example.test/news/v9.9.9';
 const HOUR = 60 * 60 * 1000;
 
 const POST_TEXT = `
@@ -200,6 +201,16 @@ test('a good post file passes, with its texts trimmed', () => {
   assert.deepEqual(post.images, [{ screenshot: 'moviesLibraryGrid', alt: 'A grid of movie posters.' }]);
 });
 
+test('a News link counts with or without its trailing slash, but a longer address does not', () => {
+  assert.equal(carriesLink(`New: ${LINK}`, LINK), true);
+  assert.equal(carriesLink(`New: ${LINK}/ #JellyRock`, LINK), true);
+  assert.equal(carriesLink(`<a href="${LINK}">`, LINK), true);
+  assert.equal(carriesLink(`See ${LINK}.`, LINK), true);
+  assert.equal(carriesLink(`New: ${LINK}0`, LINK), false);
+  assert.equal(carriesLink(`New: ${LINK}/more`, LINK), false);
+  assert.equal(carriesLink('New: https://example.test/news/v9x9x9', LINK), false);
+});
+
 const errorsFor = (text: string, name = 'v9.9.9', news = new Set(['v9.9.9'])) =>
   parsePost(name, text, accounts, news).errors.join('\n');
 
@@ -209,8 +220,12 @@ test('a post file is refused for each thing that would go wrong when posting', (
   assert.match(errorsFor(POST_TEXT.replace('-05:00', '')), /post_at must be/);
   assert.match(errorsFor(POST_TEXT.replace('mastodon:', 'mastadon:')), /"mastadon" is not a field/);
   assert.match(
-    errorsFor(POST_TEXT.replaceAll(LINK, 'https://example.test/news/v9.9.8/')),
+    errorsFor(POST_TEXT.replaceAll(LINK, 'https://example.test/news/v9.9.8')),
     /mastodon: the text must contain the link/
+  );
+  assert.match(
+    errorsFor(POST_TEXT.replaceAll(LINK, `${LINK}/`)),
+    /mastodon: write the link without its trailing slash, as https:\/\/example\.test\/news\/v9\.9\.9$/m
   );
   assert.match(
     errorsFor(POST_TEXT.replace('#JellyRock #Jellyfin #Roku\nbluesky', '#Jellyfin #Roku\nbluesky')),
@@ -310,7 +325,8 @@ test('Mastodon: finds an earlier post by its link, and posts with pictures and a
   mastodon.pollMs = 1;
   assert.equal(await mastodon.verify(), 'https://mastodon.test/@jellyrock');
   assert.equal(await mastodon.findPost(LINK), 'https://mastodon.test/@jellyrock/2');
-  assert.equal(await mastodon.findPost('https://example.test/news/other/'), undefined);
+  assert.equal(await mastodon.findPost('https://example.test/news/other'), undefined);
+  assert.equal(await mastodon.findPost('https://example.test/news/v9.9'), undefined);
 
   assert.equal(await mastodon.post('Hello', [image], 'key-1'), 'https://mastodon.test/@jellyrock/3');
   const upload = calls.find((call) => call.url.endsWith('/api/v2/media'))!;
@@ -384,8 +400,9 @@ test('Bluesky: looks without signing in, and posts with pictures, links, and tag
   });
   const bluesky = new Bluesky(accounts, 'app-password', fetchImpl);
   assert.equal(await bluesky.findPost(LINK), 'https://bsky.app/profile/jellyrock.test/post/bbb');
-  assert.equal(await bluesky.findPost('https://example.test/news/other/'), undefined);
-  assert.equal(calls.length, 2);
+  assert.equal(await bluesky.findPost('https://example.test/news/other'), undefined);
+  assert.equal(await bluesky.findPost('https://example.test/news/v9.9'), undefined);
+  assert.equal(calls.length, 3);
   assert.ok(calls.every((call) => call.headers.Authorization === undefined));
 
   const text = `Out now. ${LINK} #JellyRock`;
@@ -437,7 +454,8 @@ test('Matrix: finds the room, an earlier message, and sends with a repeat-safe i
   const matrix = new Matrix(accounts, 'secret-token', fetchImpl);
   assert.equal(await matrix.verify(), '@bot:matrix.test in #room:matrix.test');
   assert.equal(await matrix.findPost(LINK), 'https://matrix.to/#/!abc:matrix.test/$2');
-  assert.equal(await matrix.findPost('https://example.test/news/other/'), undefined);
+  assert.equal(await matrix.findPost('https://example.test/news/other'), undefined);
+  assert.equal(await matrix.findPost('https://example.test/news/v9.9'), undefined);
   const look = calls.find((call) => call.url.includes('/messages?'))!;
   assert.deepEqual(JSON.parse(new URL(look.url).searchParams.get('filter')!), {
     senders: ['@bot:matrix.test'],
@@ -485,7 +503,7 @@ function fakeNetwork(name: Network['name'], existing?: string, fail?: 'find' | '
   return { network, posted };
 }
 
-const live = fakeFetch({ [`GET ${LINK}`]: () => ({ json: {} }) }).fetchImpl;
+const live = fakeFetch({ [`GET ${LINK}/`]: () => ({ json: {} }) }).fetchImpl;
 const notLive = fakeFetch({}).fetchImpl;
 const AT = Date.parse('2026-12-15T02:00:00Z');
 
