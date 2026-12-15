@@ -322,6 +322,19 @@ image: ~/assets/images/jellyrock/screenshots/en_US/moviesLibraryGrid.webp # opti
   slash: `https://jellyrock.app/news/v3.6.1`.
 - `/news/` lists posts newest first, by `date`.
 
+Pictures follow the sections:
+
+- A section about a change you can see gets one screenshot of that exact screen, in that
+  section. A change you can't see gets none, and no post gets a picture only to fill space.
+- Find the screen by its caption in the gallery in
+  [jellyrock/screenshots' README](https://github.com/jellyrock/screenshots#readme), which is
+  built from the app's screen list (`tests/rta/screens.js` in jellyrock/jellyrock). Then open
+  the picture and check that it shows the change as released. When no screenshot does, the
+  draft says which screen is missing instead of using another.
+- Start the alt text from the screen's caption, then describe what the reader sees.
+- The `image` field is the post's lead picture. A feature release's short posts use the same
+  one ([Posts on Mastodon, Bluesky, and Matrix](#posts-on-mastodon-bluesky-and-matrix)).
+
 A release post (one named for its version) has three fixed lines, word for word, with the
 version changed. [`scripts/news/format.ts`](scripts/news/format.ts) holds them, and
 `npm run check` fails a release post that drops, rewords, or moves one:
@@ -354,8 +367,10 @@ News post (`v3.6.0.yml` goes with `src/content/news/v3.6.0.md`), in the same pul
 # For another time of day, write it in full with its offset: 2026-12-14T10:00:00-05:00.
 post_at: 2026-12-14
 
-# Optional, up to 4, for Mastodon and Bluesky. A screenshot's name in jellyrock/screenshots
-# (en_US, without .webp), and its alt text.
+# Optional, for Mastodon and Bluesky. A screenshot's name in jellyrock/screenshots
+# (en_US, without .webp), and its alt text. A feature release takes one, the News post's lead
+# picture. A bugfix release takes none, so its posts show the link card. Any other post takes
+# up to 4.
 images:
   - screenshot: moviesLibraryGrid
     alt: A movie library in JellyRock, shown as a grid of posters with tabs across the top.
@@ -400,12 +415,13 @@ releases, and on a day without a post the run ends in seconds:
 
 A post goes out for up to `late_window_hours` after its `post_at`
 ([`social/accounts.yml`](social/accounts.yml), 72). Past that the post is left alone, and only
-a run by hand with `late` ticked posts it. To change a post's time, change `post_at` before it has gone out. A post that is
-out is never edited or deleted from here.
+a run by hand with `late` ticked posts it. To change a post's time, change `post_at` before it
+has gone out. A post that is out is never edited or deleted from here.
 
 `npm run check` reads every post file and names what is wrong: a text over its limit (500
 characters on Mastodon, where a link counts as 23, and 300 on Bluesky), a missing link or tag,
-a picture without alt text, or no News post of that name. To read the posts as they will go
+a picture without alt text, pictures on a bugfix release or more than one on a feature
+release, or no News post of that name. To read the posts as they will go
 out, with their counts: `node scripts/social/run.ts preview`.
 
 When a network fails, the next runs try it again, 6 times in all, and post only where the post

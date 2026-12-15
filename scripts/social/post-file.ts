@@ -156,6 +156,16 @@ export const carriesLink = (text: string, link: string) =>
 
 const POST_KEYS = new Set(['post_at', 'images', ...NETWORKS]);
 
+/**
+ * A post named for a release is a bugfix release when only its third number changes (v3.6.1),
+ * and a feature release otherwise (v3.7.0). Any other post is neither, and keeps the plain limit.
+ */
+export function releaseKind(name: string): 'bugfix' | 'feature' | undefined {
+  const match = /^v\d+\.\d+\.(\d+)$/.exec(name);
+  if (!match) return undefined;
+  return Number(match[1]) > 0 ? 'bugfix' : 'feature';
+}
+
 export interface ParsedPost {
   /** Present when the file could be read far enough to act on. Never post from a file with errors. */
   post?: Post;
@@ -255,6 +265,11 @@ export function parsePost(name: string, fileText: string, accounts: Accounts, ne
     });
     if (rawImages.length && texts.mastodon === undefined && texts.bluesky === undefined)
       errors.push('images: only Mastodon and Bluesky posts take pictures, and this file has neither');
+    const release = releaseKind(name);
+    if (release === 'bugfix' && rawImages.length)
+      errors.push('images: a bugfix release posts no pictures, only its link card. Remove images');
+    if (release === 'feature' && rawImages.length > 1)
+      errors.push(`images: a feature release posts one picture, the News post's lead picture, not ${rawImages.length}`);
   }
 
   if (!postAt) return { errors };

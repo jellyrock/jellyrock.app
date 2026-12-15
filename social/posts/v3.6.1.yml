@@ -1,5 +1,5 @@
-# v3.6.1 reached devices on 2026-12-14 at 9 PM Eastern. This file merged after that, so the
-# next hourly run posts it, inside the 24 hour late window.
+# v3.6.1 reached devices on 2026-12-14 at 9 PM Eastern. This file merged after that, so its
+# posts went out late, inside the late window.
 post_at: 2026-12-14
 
 mastodon: |

@@ -21,6 +21,7 @@ import {
   parsePost,
   readNewsNames,
   readPostFiles,
+  releaseKind,
 } from '../../scripts/social/post-file.ts';
 import type { Accounts, Post } from '../../scripts/social/post-file.ts';
 import { hasFailure, publish, summarize } from '../../scripts/social/run.ts';
@@ -53,7 +54,7 @@ matrix:
   room: '#room:matrix.test'
 `;
 const accounts: Accounts = parseAccounts(ACCOUNTS_TEXT);
-const LINK = 'https://example.test/news/v9.9.9';
+const LINK = 'https://example.test/news/v9.10.0';
 const HOUR = 60 * 60 * 1000;
 
 const POST_TEXT = `
@@ -62,19 +63,19 @@ images:
   - screenshot: moviesLibraryGrid
     alt: A grid of movie posters.
 mastodon: |
-  JellyRock v9.9.9 is out.
+  JellyRock v9.10.0 is out.
 
   ${LINK}
 
   #JellyRock #Jellyfin #Roku
 bluesky: |
-  JellyRock v9.9.9 is out. ${LINK} #JellyRock #Jellyfin #Roku
+  JellyRock v9.10.0 is out. ${LINK} #JellyRock #Jellyfin #Roku
 matrix: |
-  JellyRock v9.9.9 is out. What's new: ${LINK}
+  JellyRock v9.10.0 is out. What's new: ${LINK}
 `;
 
 const goodPost = (): Post => {
-  const { post, errors } = parsePost('v9.9.9', POST_TEXT, accounts, new Set(['v9.9.9']));
+  const { post, errors } = parsePost('v9.10.0', POST_TEXT, accounts, new Set(['v9.10.0']));
   assert.deepEqual(errors, []);
   return post!;
 };
@@ -115,7 +116,7 @@ test('a bare date means the set time of day in the set time zone, in winter and 
 
 test('a post file with a bare date passes its checks', () => {
   const text = POST_TEXT.replace('2026-12-14T21:00:00-05:00', '2026-12-14');
-  const { post, errors } = parsePost('v9.9.9', text, accounts, new Set(['v9.9.9']));
+  const { post, errors } = parsePost('v9.10.0', text, accounts, new Set(['v9.10.0']));
   assert.deepEqual(errors, []);
   assert.equal(post!.postAt, Date.parse('2026-12-15T02:00:00Z'));
   assert.equal(post!.postAtText, '2026-12-14');
@@ -196,8 +197,8 @@ test('a good post file passes, with its texts trimmed', () => {
   const post = goodPost();
   assert.equal(post.link, LINK);
   assert.equal(post.postAt, Date.parse('2026-12-15T02:00:00Z'));
-  assert.equal(post.texts.matrix, `JellyRock v9.9.9 is out. What's new: ${LINK}`);
-  assert.equal(post.texts.mastodon, `JellyRock v9.9.9 is out.\n\n${LINK}\n\n#JellyRock #Jellyfin #Roku`);
+  assert.equal(post.texts.matrix, `JellyRock v9.10.0 is out. What's new: ${LINK}`);
+  assert.equal(post.texts.mastodon, `JellyRock v9.10.0 is out.\n\n${LINK}\n\n#JellyRock #Jellyfin #Roku`);
   assert.deepEqual(post.images, [{ screenshot: 'moviesLibraryGrid', alt: 'A grid of movie posters.' }]);
 });
 
@@ -211,11 +212,11 @@ test('a News link counts with or without its trailing slash, but a longer addres
   assert.equal(carriesLink('New: https://example.test/news/v9x9x9', LINK), false);
 });
 
-const errorsFor = (text: string, name = 'v9.9.9', news = new Set(['v9.9.9'])) =>
+const errorsFor = (text: string, name = 'v9.10.0', news = new Set(['v9.10.0'])) =>
   parsePost(name, text, accounts, news).errors.join('\n');
 
 test('a post file is refused for each thing that would go wrong when posting', () => {
-  assert.match(errorsFor(POST_TEXT, 'v9.9.9', new Set()), /no News post/);
+  assert.match(errorsFor(POST_TEXT, 'v9.10.0', new Set()), /no News post/);
   assert.match(errorsFor(POST_TEXT, 'V9'), /name the file/);
   assert.match(errorsFor(POST_TEXT.replace('-05:00', '')), /post_at must be/);
   assert.match(errorsFor(POST_TEXT.replace('mastodon:', 'mastadon:')), /"mastadon" is not a field/);
@@ -225,14 +226,14 @@ test('a post file is refused for each thing that would go wrong when posting', (
   );
   assert.match(
     errorsFor(POST_TEXT.replaceAll(LINK, `${LINK}/`)),
-    /mastodon: write the link without its trailing slash, as https:\/\/example\.test\/news\/v9\.9\.9$/m
+    /mastodon: write the link without its trailing slash, as https:\/\/example\.test\/news\/v9\.10\.0$/m
   );
   assert.match(
     errorsFor(POST_TEXT.replace('#JellyRock #Jellyfin #Roku\nbluesky', '#Jellyfin #Roku\nbluesky')),
     /mastodon: the text must carry #JellyRock/
   );
   assert.match(
-    errorsFor(POST_TEXT.replace('JellyRock v9.9.9 is out.\n', `${'x'.repeat(480)}\n`)),
+    errorsFor(POST_TEXT.replace('JellyRock v9.10.0 is out.\n', `${'x'.repeat(480)}\n`)),
     /mastodon: \d+ characters as Mastodon counts them, over the 500 limit/
   );
   assert.match(
@@ -252,13 +253,34 @@ test('a post file is refused for each thing that would go wrong when posting', (
   );
 });
 
+test('a bugfix release posts no pictures, and a feature release at most one', () => {
+  assert.equal(releaseKind('v3.6.1'), 'bugfix');
+  assert.equal(releaseKind('v3.7.0'), 'feature');
+  assert.equal(releaseKind('v4.0.0'), 'feature');
+  assert.equal(releaseKind('v3.6.10'), 'bugfix');
+  assert.equal(releaseKind('roku-tips'), undefined);
+  const bugfix = POST_TEXT.replaceAll('v9.10.0', 'v9.10.1');
+  assert.match(errorsFor(bugfix, 'v9.10.1', new Set(['v9.10.1'])), /a bugfix release posts no pictures/);
+  assert.deepEqual(
+    parsePost('v9.10.1', bugfix.replace(/images:\n(.*\n){2}/, ''), accounts, new Set(['v9.10.1'])).errors,
+    []
+  );
+  const two = '  - screenshot: home\n    alt: Home.\n'.repeat(2);
+  assert.match(
+    errorsFor(POST_TEXT.replace(/images:\n(.*\n){2}/, `images:\n${two}`)),
+    /a feature release posts one picture, the News post's lead picture, not 2/
+  );
+  const tips = POST_TEXT.replaceAll('v9.10.0', 'roku-tips').replace(/images:\n(.*\n){2}/, `images:\n${two}`);
+  assert.deepEqual(parsePost('roku-tips', tips, accounts, new Set(['roku-tips'])).errors, []);
+});
+
 test('a tag only counts as its own word', () => {
   const text = POST_TEXT.replace('#JellyRock #Jellyfin #Roku\nbluesky', '#JellyRockers #Jellyfin #Roku\nbluesky');
   assert.match(errorsFor(text), /mastodon: the text must carry #JellyRock/);
 });
 
 test('a Matrix-only post needs no tags or pictures', () => {
-  const { errors } = parsePost('v9.9.9', `post_at: 2026-12-14T21:00:00-05:00\nmatrix: See ${LINK}\n`, accounts);
+  const { errors } = parsePost('v9.10.0', `post_at: 2026-12-14T21:00:00-05:00\nmatrix: See ${LINK}\n`, accounts);
   assert.deepEqual(errors, []);
 });
 
@@ -462,9 +484,12 @@ test('Matrix: finds the room, an earlier message, and sends with a repeat-safe i
     types: ['m.room.message'],
   });
 
-  assert.equal(await matrix.post('Hello room', [], 'jellyrock-news-v9.9.9'), 'https://matrix.to/#/!abc:matrix.test/$3');
+  assert.equal(
+    await matrix.post('Hello room', [], 'jellyrock-news-v9.10.0'),
+    'https://matrix.to/#/!abc:matrix.test/$3'
+  );
   const sent = calls.find((call) => call.method === 'PUT')!;
-  assert.ok(sent.url.endsWith('/send/m.room.message/jellyrock-news-v9.9.9'));
+  assert.ok(sent.url.endsWith('/send/m.room.message/jellyrock-news-v9.10.0'));
   assert.deepEqual(sent.body, { msgtype: 'm.text', body: 'Hello room' });
 });
 
@@ -530,10 +555,10 @@ test('a post goes to every network at its time, once the News page is live', asy
   assert.equal(hasFailure(report), false);
   assert.equal(mastodon.posted.length, 1);
   assert.deepEqual(mastodon.posted[0].images, [image]);
-  assert.equal(mastodon.posted[0].key, 'jellyrock-news-v9.9.9');
+  assert.equal(mastodon.posted[0].key, 'jellyrock-news-v9.10.0');
   assert.equal(bluesky.posted.length, 1);
   assert.deepEqual(matrix.posted[0].images, []);
-  assert.equal(summarize([report]), 'v9.9.9: Mastodon posted, Bluesky posted, Matrix posted');
+  assert.equal(summarize([report]), 'v9.10.0: Mastodon posted, Bluesky posted, Matrix posted');
 });
 
 test('a post made by hand during the wait is not posted again', async () => {
@@ -571,7 +596,7 @@ test('a post that is already on an account is not posted there again', async () 
   assert.equal(report.finished, true);
   assert.equal(mastodon.posted.length + bluesky.posted.length, 0);
   assert.equal(matrix.posted.length, 1);
-  assert.equal(summarize([report]), 'v9.9.9: Mastodon already there, Bluesky already there, Matrix posted');
+  assert.equal(summarize([report]), 'v9.10.0: Mastodon already there, Bluesky already there, Matrix posted');
 });
 
 test('when an account cannot be looked at, nothing is posted there', async () => {
