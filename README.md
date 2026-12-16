@@ -230,6 +230,15 @@ when the catalog changes, and that deploys.
 - **A slug with no icon** gets a default icon and a build warning, never a
   failure. The daily feature-drift watcher also opens its tracking issue for it,
   so `/audit-features` adds the icon to `src/data/feature-icons.json`.
+- **Feature pages:** each released feature has a page at `/features/<slug>/`
+  ([`src/pages/features/[slug].astro`](src/pages/features/[slug].astro)), and
+  its card links there. The page shows the pitch, the guide's opening paragraph
+  (`intro`), the gallery screens the guide lists (`screenshots`), what it needs,
+  a button to its guide on docs.jellyrock.app, and the install card. How to use
+  a feature, and what to do when it doesn't work, stay in the guide.
+- **FAQ:** [`src/pages/faq.astro`](src/pages/faq.astro) answers questions people
+  ask before they install. It reads the Roku OS floor, the server range, and the
+  language count from the catalog. Never add a question about price.
 - **New:** a feature released in the last 90 days shows "New in vX.Y" and
   appears in the homepage's **New in JellyRock**. A weekly deploy expires it.
 - **A catalog the site can't use** (unreadable, or a `schema` other than 1)
@@ -335,7 +344,7 @@ Pictures follow the sections:
 - The `image` field is the post's lead picture. A feature release's short posts use the same
   one ([Posts on Mastodon, Bluesky, and Matrix](#posts-on-mastodon-bluesky-and-matrix)).
 
-A release post (one named for its version) has three fixed lines, word for word, with the
+A release post (one named for its version) has two fixed lines, word for word, with the
 version changed. [`scripts/news/format.ts`](scripts/news/format.ts) holds them, and
 `npm run check` fails a release post that drops, rewords, or moves one:
 
@@ -347,15 +356,12 @@ New to JellyRock? It's an open source Jellyfin client for Roku. [Install it on y
 (Your sections.)
 
 The [v3.6.1 release notes](https://github.com/jellyrock/jellyrock/releases/tag/v3.6.1) list every change.
-
-I build JellyRock on my own, in my spare time. If it's earned a spot on your home screen, here's how to say thanks.
-
-[Support JellyRock](/donate/)
 ```
 
 - The opening is always the second paragraph.
-- The release notes line stands alone, just before the support lines. A link to a feature's
-  guide goes in the section about that feature, never in this line.
+- The release notes line stands alone, and ends the post. A link to a feature's guide goes in
+  the section about that feature, never in this line.
+- The post asks for nothing after it: the install card under every News post closes the page.
 
 ### Posts on Mastodon, Bluesky, and Matrix
 

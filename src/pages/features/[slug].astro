@@ -1,0 +1,100 @@
+---
+// One page per released app feature, built from the app's feature catalog: what it does, a picture
+// where the gallery has one, what it needs, a link to its guide on docs.jellyrock.app for how to
+// use it, and the install card. Every value from the catalog is rendered as text, never as HTML.
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import Layout from '~/layouts/PageLayout.astro';
+import Button from '~/components/ui/Button.astro';
+import NewBadge from '~/components/ui/NewBadge.astro';
+import InstallCard from '~/components/widgets/InstallCard.astro';
+import { introRuns, type FeatureCard } from '~/data/features';
+import { siteFeatures } from '~/data/site-features';
+import { screenshots } from '~/utils/screenshots';
+
+export const getStaticPaths = (() =>
+  siteFeatures.all
+    .filter((card) => card.guide)
+    .map((card) => ({ params: { slug: card.slug }, props: { card } }))) satisfies GetStaticPaths;
+
+const { card } = Astro.props as { card: FeatureCard };
+
+const byName = new Map(screenshots.map((s) => [s.name, s]));
+const pictures = (card.screenshots ?? []).flatMap((name) => byName.get(name) ?? []);
+
+const metadata = {
+  title: card.title,
+  description: card.pitch,
+};
+---
+
+<Layout metadata={metadata}>
+  <article class="px-4 pt-16 sm:px-6 mx-auto lg:px-8 lg:pt-20 max-w-4xl" data-feature-page={card.slug}>
+    <p class="mb-3 text-sm text-muted">
+      <a href="/features/" class="hover:underline">
+        Features
+      </a>
+    </p>
+    <h1 class="font-bold font-heading text-4xl md:text-5xl leading-tighter tracking-tighter">{card.title}</h1>
+    {card.newIn && (
+      <p class="mt-4" data-feature-new>
+        <NewBadge version={card.newIn} />
+      </p>
+    )}
+    <p class="mt-6 text-xl text-muted" data-feature-pitch>
+      {card.pitch}
+    </p>
+    {card.intro && (
+      <p class="mt-6 text-lg" data-feature-intro>
+        {introRuns(card.intro).map((run) => (run.bold ? <strong>{run.text}</strong> : run.text))}
+      </p>
+    )}
+
+    {pictures.length > 0 && (
+      <div class="mt-10 space-y-8" data-feature-pictures>
+        {pictures.map((shot) => (
+          <figure>
+            <Image
+              src={shot.src}
+              alt={shot.caption}
+              class="rounded-lg shadow-lg w-full"
+              loading="lazy"
+              widths={[480, 800, 1200, 1920]}
+              sizes="(max-width: 896px) 100vw, 896px"
+            />
+            <figcaption class="mt-2 text-center text-sm text-muted" aria-hidden="true">
+              {shot.caption}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+
+    <h2 class="mt-12 text-2xl font-bold font-heading">What you need</h2>
+    <ul role="list" class="mt-4 space-y-2" data-feature-needs>
+      {(card.pageNeeds ?? []).map((line) => (
+        <li class="flex gap-2">
+          <Icon name="tabler:check" class="w-6 h-6 shrink-0 text-accent" aria-hidden="true" />
+          {line.href ? (
+            <a href={line.href} class="text-accent underline underline-offset-4 hover:no-underline">
+              {line.text}
+            </a>
+          ) : (
+            <span>{line.text}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+
+    <h2 class="mt-12 text-2xl font-bold font-heading">How to use it</h2>
+    <p class="mt-4 text-lg">The guide shows how to turn it on, how to use it, and what to do when it doesn't work.</p>
+    <div class="mt-6">
+      <Button variant="secondary" href={card.guide} icon="tabler:book" data-feature-guide>
+        Read the guide
+      </Button>
+    </div>
+  </article>
+
+  <InstallCard />
+</Layout>

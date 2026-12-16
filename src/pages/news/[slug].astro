@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import Layout from '~/layouts/PageLayout.astro';
+import InstallCard from '~/components/widgets/InstallCard.astro';
 import { getFormattedDate } from '~/utils/utils';
 
 import type { MetaData } from '~/types';
@@ -49,4 +50,6 @@ const metadata: MetaData = {
       </a>
     </p>
   </article>
+
+  <InstallCard />
 </Layout>

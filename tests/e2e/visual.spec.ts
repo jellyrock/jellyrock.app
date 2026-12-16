@@ -19,6 +19,9 @@ import { scrollThrough } from '../../src/shared-ui/testing/checks';
 const pages = [
   { name: 'home', path: '/' },
   { name: 'features', path: '/features/' },
+  { name: 'feature-trickplay', path: '/features/trickplay/' },
+  { name: 'faq', path: '/faq/' },
+  { name: 'news-post', path: '/news/v3.6.1/' },
   { name: 'companion-plugin', path: '/companion-plugin/' },
   { name: 'screenshots', path: '/screenshots/' },
   { name: 'install', path: '/install/' },

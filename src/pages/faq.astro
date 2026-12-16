@@ -1,0 +1,95 @@
+---
+// Questions people ask before they install. How to use a feature, and what to do when one doesn't
+// work, live in that feature's guide on docs.jellyrock.app, so they stay out of this page.
+import Layout from '~/layouts/PageLayout.astro';
+import HeroText from '~/components/widgets/HeroText.astro';
+import InstallCard from '~/components/widgets/InstallCard.astro';
+import { siteFeatures } from '~/data/site-features';
+
+const metadata = {
+  title: 'FAQ',
+  description: 'Questions about JellyRock before you install it.',
+};
+
+const { serverRange, app } = siteFeatures;
+
+const link = 'text-accent underline underline-offset-4 hover:no-underline';
+---
+
+<Layout metadata={metadata}>
+  <HeroText>
+    <Fragment slot="title">
+      Frequently asked <span class="text-accent">questions</span>
+    </Fragment>
+    <Fragment slot="subtitle">What people ask before they install JellyRock.</Fragment>
+  </HeroText>
+
+  <section class="px-4 pb-16 sm:px-6 mx-auto max-w-3xl">
+    <dl class="space-y-10" data-faq>
+      <div id="roku">
+        <dt class="text-xl font-bold font-heading">Will it work on my Roku?</dt>
+        <dd class="mt-3 text-lg text-muted">
+          {app.rokuOsFloor ? (
+            <>
+              It works on any Roku with Roku OS <span data-faq-roku-os>{app.rokuOsFloor}</span> or later. To see your
+              version, open <strong>Settings → System → About</strong> on your Roku.
+            </>
+          ) : (
+            <>It works on any Roku that can add it from the Roku Channel Store.</>
+          )}
+        </dd>
+      </div>
+
+      <div id="server">
+        <dt class="text-xl font-bold font-heading">Which Jellyfin servers does it work with?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted"><span data-faq-server>{serverRange}</span>. A few features need a newer server, and each feature's page says which. See <a href="/features/" class={link}>all features</a>.</dd>
+      </div>
+
+      <div id="plugins">
+        <dt class="text-xl font-bold font-heading">Do I need to install anything on my server?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">No. JellyRock works with a standard Jellyfin server. A few features need a server plugin, and each feature's page names it. On some servers, the JellyRock Companion plugin adds more. <a href="/companion-plugin/" class={link}>Do I need it?</a></dd>
+      </div>
+
+      <div id="several-rokus">
+        <dt class="text-xl font-bold font-heading">Can I put it on more than one Roku?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">Yes. Add it once from the Roku Channel Store website, and it appears on every Roku linked to your Roku account. See <a href="/install/" class={link}>how to install</a>.</dd>
+      </div>
+
+      <div id="languages">
+        <dt class="text-xl font-bold font-heading">Is it in my language?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">JellyRock comes in <span data-faq-languages>{app.languages}</span> languages. The translations live at <a href="https://translate.jellyrock.app" class={link}>translate.jellyrock.app</a>, where anyone can help.</dd>
+      </div>
+
+      <div id="privacy">
+        <dt class="text-xl font-bold font-heading">Does JellyRock collect my data?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">No. The app talks directly to your own Jellyfin server and sends no data to jellyrock.app. It has no ads and no tracking. Read the <a href="/privacy/" class={link}>privacy policy</a>.</dd>
+      </div>
+
+      <div id="open-source">
+        <dt class="text-xl font-bold font-heading">Is JellyRock open source?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">Yes. It is built in the open under the GPL-2.0 license, and the code is on <a href="https://github.com/jellyrock/jellyrock" class={link}>GitHub</a>.</dd>
+      </div>
+
+      <div id="affiliation">
+        <dt class="text-xl font-bold font-heading">Is it made by the Jellyfin team or by Roku?</dt>
+        <dd class="mt-3 text-lg text-muted">
+          No. JellyRock is an independent Jellyfin client, not affiliated with the Jellyfin project or with Roku, Inc.
+        </dd>
+      </div>
+
+      <div id="help">
+        <dt class="text-xl font-bold font-heading">Where do I get help?</dt>
+        <!-- prettier-ignore -->
+        <dd class="mt-3 text-lg text-muted">Most feature guides on <a href="https://docs.jellyrock.app" class={link}>docs.jellyrock.app</a> end with what to do when it doesn't work. You can also ask in the community chat or on GitHub. See the <a href="/contact/" class={link}>contact page</a>.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <InstallCard />
+</Layout>
