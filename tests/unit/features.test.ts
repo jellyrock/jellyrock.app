@@ -13,6 +13,9 @@ import {
   PROJECT_CARDS,
   RECENT_MAX,
   buildFeatures,
+  featurePageUrl,
+  introRuns,
+  pageRequirements,
   serverRange,
   shortVersion,
 } from '../../src/data/features.ts';
@@ -29,6 +32,9 @@ function feature(slug: string, extra: Partial<CatalogFeature> = {}): CatalogFeat
     slug,
     title: `Title of ${slug}`,
     pitch: `Pitch of ${slug}.`,
+    intro: null,
+    screenshots: [],
+    needs: [],
     since: '1.0.0',
     sinceDate: '2025-08-24',
     server: '10.7.0',
@@ -58,7 +64,7 @@ function build(c: Catalog) {
 
 test('a valid catalog parses, and fields the site does not read are ignored', () => {
   const c = catalog();
-  const text = JSON.stringify({ ...c, _comment: 'x', features: c.features.map((f) => ({ ...f, screenshots: [] })) });
+  const text = JSON.stringify({ ...c, _comment: 'x', features: c.features.map((f) => ({ ...f, page: 'x.md' })) });
   const parsed = parseCatalog(text);
   assert.equal(parsed.features.length, Object.keys(FEATURE_ICONS).length);
   assert.equal(parsed.app.serverNewest, undefined);
@@ -267,4 +273,92 @@ test('a fixed build date is used as given, and an invalid one fails', () => {
   assert.equal(buildDate('2026-11-02T12:00:00Z').toISOString(), '2026-11-02T12:00:00.000Z');
   assert.equal(buildDate(undefined, NOW), NOW);
   assert.throws(() => buildDate('next tuesday'), /FEATURE_BUILD_DATE is not a date/);
+});
+
+// --- Feature pages ---------------------------------------------------------------------------
+
+test('a catalog without intro, screenshots or rokuOsFloor still parses', () => {
+  const c = catalog([feature('a')]);
+  const raw = {
+    ...c,
+    features: c.features.map(({ intro: _intro, screenshots: _shots, needs: _needs, ...f }) => f),
+  };
+  const parsed = parseCatalog(JSON.stringify(raw));
+  assert.equal(parsed.features[0].intro, null);
+  assert.deepEqual(parsed.features[0].screenshots, []);
+  assert.deepEqual(parsed.features[0].needs, []);
+  assert.equal(parsed.app.rokuOsFloor, undefined);
+});
+
+test('intro, screenshots and rokuOsFloor are read when present, and malformed ones fail', () => {
+  const c = catalog([feature('a', { intro: 'Hello **there**.', screenshots: ['osd'] })]);
+  const parsed = parseCatalog(JSON.stringify({ ...c, app: { ...c.app, rokuOsFloor: '15.1' } }));
+  assert.equal(parsed.features[0].intro, 'Hello **there**.');
+  assert.deepEqual(parsed.features[0].screenshots, ['osd']);
+  assert.equal(parsed.app.rokuOsFloor, '15.1');
+
+  const bad = (f: object, app = c.app) => JSON.stringify({ ...c, app, features: [{ ...c.features[0], ...f }] });
+  assert.throws(() => parseCatalog(bad({ intro: 3 })), /`intro` is neither null nor a string/);
+  assert.throws(() => parseCatalog(bad({ screenshots: 'osd' })), /`screenshots` is not a list/);
+  assert.throws(() => parseCatalog(bad({}, { ...c.app, rokuOsFloor: '15' } as never)), /rokuOsFloor/);
+});
+
+test('each card links to its page on this site and keeps the guide link', () => {
+  const { site } = build(catalog([feature('a', { intro: 'Intro.', screenshots: ['osd'] })]));
+  const card = site.all.find((c) => c.slug === 'a');
+  assert.equal(card?.url, featurePageUrl('a'));
+  assert.equal(card?.url, '/features/a/');
+  assert.equal(card?.guide, 'https://docs.jellyrock.app/features/a/');
+  assert.equal(card?.intro, 'Intro.');
+  assert.deepEqual(card?.screenshots, ['osd']);
+});
+
+test('a feature page names the Roku, the server and any plugin it needs', () => {
+  const app = { languages: 98, themes: 9, serverFloor: '10.7.0', rokuOsFloor: '15.1' };
+  assert.deepEqual(
+    pageRequirements(feature('a'), app).map((n) => n.text),
+    ['A Roku on Roku OS 15.1 or later', 'A Jellyfin server, version 10.7 or later']
+  );
+  const needy = feature('b', { server: '10.9.0', plugins: ['Intro Skipper'] });
+  assert.deepEqual(
+    pageRequirements(needy, app).map((n) => n.text),
+    [
+      'A Roku on Roku OS 15.1 or later',
+      'A Jellyfin server, version 10.9 or later',
+      'The Intro Skipper plugin on your server',
+    ]
+  );
+  const noFloor = { languages: 98, themes: 9, serverFloor: '10.7.0' };
+  assert.deepEqual(
+    pageRequirements(feature('a'), noFloor).map((n) => n.text),
+    ['A Jellyfin server, version 10.7 or later']
+  );
+});
+
+test("a feature page lists the Roku OS floor, then the guide's own needs when the catalog has them", () => {
+  const app = { languages: 98, themes: 9, serverFloor: '10.7.0', rokuOsFloor: '15.1' };
+  const hdr = feature('hdr', { server: '10.9.0', plugins: ['X'], needs: ['A Roku that plays 4K video', 'An HDR TV'] });
+  assert.deepEqual(
+    pageRequirements(hdr, app).map((n) => n.text),
+    ['A Roku on Roku OS 15.1 or later', 'A Roku that plays 4K video', 'An HDR TV']
+  );
+});
+
+test('a catalog with a malformed needs list fails', () => {
+  const c = catalog([feature('a')]);
+  const text = JSON.stringify({ ...c, features: [{ ...c.features[0], needs: 'A remote' }] });
+  assert.throws(() => parseCatalog(text), /`needs` is not a list of needs/);
+});
+
+test('an intro splits into bold and plain runs, and an unpaired mark stays as written', () => {
+  assert.deepEqual(introRuns('Press **Play** now.'), [
+    { text: 'Press ', bold: false },
+    { text: 'Play', bold: true },
+    { text: ' now.', bold: false },
+  ]);
+  assert.deepEqual(introRuns('**Bold** start'), [
+    { text: 'Bold', bold: true },
+    { text: ' start', bold: false },
+  ]);
+  assert.deepEqual(introRuns('One ** mark'), [{ text: 'One ** mark', bold: false }]);
 });

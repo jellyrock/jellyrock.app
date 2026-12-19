@@ -21,12 +21,22 @@ export interface CatalogApp {
   serverFloor: string;
   /** The newest Jellyfin line JellyRock is verified on, e.g. `12`. Not in every catalog yet. */
   serverNewest?: string;
+  /** The oldest Roku OS JellyRock installs on, e.g. `15.1`. Not in every catalog yet. */
+  rokuOsFloor?: string;
 }
 
 export interface CatalogFeature {
   slug: string;
   title: string;
   pitch: string;
+  /** The guide's opening paragraph: plain text, with `**bold**` its only markup. Not in every
+   * catalog yet. */
+  intro: string | null;
+  /** The gallery screens that show it (jellyrock/screenshots names), in the guide's order. */
+  screenshots: string[];
+  /** What it needs, as its guide's What you need list says: plain text, one need each. Not in every
+   * catalog yet. */
+  needs: string[];
   /** A version, or `unreleased`. */
   since: string;
   /** The day `since` was released (`YYYY-MM-DD`). Not in every catalog yet. */
@@ -114,6 +124,15 @@ function parseFeature(raw: unknown, i: number): CatalogFeature {
     }
     https = { server: raw.https.server, plugins: raw.https.plugins };
   }
+  if (raw.intro !== undefined && raw.intro !== null && typeof raw.intro !== 'string') {
+    throw new CatalogError(`${at}: \`intro\` is neither null nor a string`);
+  }
+  if (raw.needs !== undefined && !isStringList(raw.needs)) {
+    throw new CatalogError(`${at}: \`needs\` is not a list of needs`);
+  }
+  if (raw.screenshots !== undefined && !isStringList(raw.screenshots)) {
+    throw new CatalogError(`${at}: \`screenshots\` is not a list of screen names`);
+  }
   const sinceDate = raw.sinceDate;
   if (sinceDate !== undefined && sinceDate !== null && !(typeof sinceDate === 'string' && DATE.test(sinceDate))) {
     throw new CatalogError(`${at}: \`sinceDate\` is not YYYY-MM-DD`);
@@ -123,6 +142,9 @@ function parseFeature(raw: unknown, i: number): CatalogFeature {
     slug,
     title: requireString(raw, 'title', at),
     pitch: requireString(raw, 'pitch', at),
+    intro: (raw.intro as string | null | undefined) || null,
+    screenshots: (raw.screenshots as string[] | undefined) ?? [],
+    needs: (raw.needs as string[] | undefined) ?? [],
     since: requireString(raw, 'since', at),
     sinceDate: sinceDate ?? null,
     server: requireString(raw, 'server', at),
@@ -145,6 +167,9 @@ export function parseCatalog(text: string): Catalog {
   if (app.serverNewest !== undefined && typeof app.serverNewest !== 'string') {
     throw new CatalogError('`app.serverNewest` is not a string');
   }
+  if (app.rokuOsFloor !== undefined && !(typeof app.rokuOsFloor === 'string' && /^\d+\.\d+$/.test(app.rokuOsFloor))) {
+    throw new CatalogError('`app.rokuOsFloor` is not a version such as 15.1');
+  }
 
   if (!Array.isArray(raw.features)) throw new CatalogError('`features` is not a list');
   const features = raw.features.map(parseFeature);
@@ -161,6 +186,7 @@ export function parseCatalog(text: string): Catalog {
       themes: app.themes,
       serverFloor,
       ...(app.serverNewest ? { serverNewest: app.serverNewest } : {}),
+      ...(app.rokuOsFloor ? { rokuOsFloor: app.rokuOsFloor } : {}),
     },
     features,
   };

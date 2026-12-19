@@ -70,8 +70,15 @@ export interface FeatureCard {
   title: string;
   pitch: string;
   icon: string;
-  /** The feature's docs page. Project cards have none. */
+  /** Where the title links: the feature's page on this site, or a Companion capability's docs page.
+   * Project cards have none. */
   url?: string;
+  /** The feature's guide on docs.jellyrock.app. Only app features have one. */
+  guide?: string;
+  /** The guide's opening paragraph, for the feature's page. */
+  intro?: string | null;
+  /** The gallery screens that show it. */
+  screenshots?: string[];
   /** `v3.3` while the feature is new, else absent. */
   newIn?: string;
   sinceDate?: string | null;
@@ -79,6 +86,8 @@ export interface FeatureCard {
   needs: Requirement[];
   /** The full lines, for /features/. */
   needsDetail: Requirement[];
+  /** Everything it needs, for its own page: the Roku and the server too. */
+  pageNeeds?: Requirement[];
 }
 
 export interface SiteFeatures {
@@ -157,6 +166,39 @@ export function newIn(f: CatalogFeature, now: Date): string | undefined {
   return `v${f.since.split('.').slice(0, 2).join('.')}`;
 }
 
+/** A feature's page on this site. */
+export const featurePageUrl = (slug: string): string => `/features/${slug}/`;
+
+/** What a feature's page lists under "What you need": the Roku OS floor, which holds for every
+ * feature, then the guide's own list. A catalog from before the guides had that list gets the
+ * lines this site can work out: the server, any plugin, and what an HTTPS server needs. */
+export function pageRequirements(f: CatalogFeature, app: CatalogApp): Requirement[] {
+  const lines: Requirement[] = [];
+  if (app.rokuOsFloor) lines.push({ text: `A Roku on Roku OS ${app.rokuOsFloor} or later` });
+  if (f.needs.length > 0) return [...lines, ...f.needs.map((text) => ({ text }))];
+  const server = compareVersions(f.server, app.serverFloor) > 0 ? f.server : app.serverFloor;
+  lines.push({ text: `A Jellyfin server, version ${shortVersion(server)} or later` });
+  if (f.plugins.length > 0) {
+    lines.push({ text: `The ${f.plugins.join(' or ')} plugin on your server`, href: PLUGINS_DOCS_URL });
+  }
+  const { needsDetail } = requirements(f, app);
+  return [...lines, ...needsDetail.filter((n) => n.text.startsWith('On HTTPS servers'))];
+}
+
+/** One bold-or-plain run of an intro. */
+export interface TextRun {
+  text: string;
+  bold: boolean;
+}
+
+/** Split an intro on its `**bold**` marks, so a page renders it as text and never as HTML. An
+ * unpaired mark stays as written. */
+export function introRuns(intro: string): TextRun[] {
+  const parts = intro.split('**');
+  if (parts.length % 2 === 0) return [{ text: intro, bold: false }];
+  return parts.map((text, i) => ({ text, bold: i % 2 === 1 })).filter((r) => r.text !== '');
+}
+
 /** Build every card from the catalog. `warn` hears about an icon or pinned slug that is missing:
  * never a build failure, so a new feature page upstream can't block a deploy. */
 export function buildFeatures(catalog: Catalog, now: Date, warn: (message: string) => void): SiteFeatures {
@@ -173,10 +215,14 @@ export function buildFeatures(catalog: Catalog, now: Date, warn: (message: strin
       title: f.title,
       pitch: f.pitch,
       icon: icon ?? DEFAULT_ICON,
-      url: f.url,
+      url: featurePageUrl(f.slug),
+      guide: f.url,
+      intro: f.intro,
+      screenshots: f.screenshots,
       newIn: newIn(f, now),
       sinceDate: f.sinceDate,
       ...requirements(f, app),
+      pageNeeds: pageRequirements(f, app),
     };
   });
 
