@@ -232,10 +232,12 @@ when the catalog changes, and that deploys.
   so `/audit-features` adds the icon to `src/data/feature-icons.json`.
 - **Feature pages:** each released feature has a page at `/features/<slug>/`
   ([`src/pages/features/[slug].astro`](src/pages/features/[slug].astro)), and
-  its card links there. The page shows the pitch, the guide's opening paragraph
-  (`intro`), the gallery screens the guide lists (`screenshots`), what it needs,
-  a button to its guide on docs.jellyrock.app, and the install card. How to use
-  a feature, and what to do when it doesn't work, stay in the guide.
+  its card links there. The page leads with the guide's opening paragraph
+  (`intro`), never the pitch as well, since both say what the feature does: the
+  pitch is the line on the cards and in link previews. Then the gallery screens
+  the guide lists (`screenshots`), what it needs, a button to its guide on
+  docs.jellyrock.app, and the install card. How to use a feature, and what to do
+  when it doesn't work, stay in the guide.
 - **FAQ:** [`src/pages/faq.astro`](src/pages/faq.astro) answers questions people
   ask before they install. It reads the Roku OS floor, the server range, and the
   language count from the catalog. Never add a question about price.

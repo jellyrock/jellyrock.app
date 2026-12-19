@@ -1,5 +1,8 @@
 ---
-// One page per released app feature, built from the app's feature catalog: what it does, a picture
+// One page per released app feature, built from the app's feature catalog. It leads with the
+// guide's opening paragraph and never shows the pitch beside it: both say what the feature does,
+// so the page would say it twice. The pitch is the line on the cards, link previews and search
+// results. Then a picture
 // where the gallery has one, what it needs, a link to its guide on docs.jellyrock.app for how to
 // use it, and the install card. Every value from the catalog is rendered as text, never as HTML.
 import type { GetStaticPaths } from 'astro';
@@ -23,6 +26,9 @@ const { card } = Astro.props as { card: FeatureCard };
 const byName = new Map(screenshots.map((s) => [s.name, s]));
 const pictures = (card.screenshots ?? []).flatMap((name) => byName.get(name) ?? []);
 
+/** The opening paragraph; the pitch only when the catalog has none. */
+const lead = card.intro || card.pitch;
+
 const metadata = {
   title: card.title,
   description: card.pitch,
@@ -42,14 +48,9 @@ const metadata = {
         <NewBadge version={card.newIn} />
       </p>
     )}
-    <p class="mt-6 text-xl text-muted" data-feature-pitch>
-      {card.pitch}
+    <p class="mt-6 text-xl" data-feature-lead>
+      {introRuns(lead).map((run) => (run.bold ? <strong>{run.text}</strong> : run.text))}
     </p>
-    {card.intro && (
-      <p class="mt-6 text-lg" data-feature-intro>
-        {introRuns(card.intro).map((run) => (run.bold ? <strong>{run.text}</strong> : run.text))}
-      </p>
-    )}
 
     {pictures.length > 0 && (
       <div class="mt-10 space-y-8" data-feature-pictures>

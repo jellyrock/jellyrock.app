@@ -119,7 +119,9 @@ test('features page lists every feature, with what each one needs', async ({ pag
   ).toBeVisible();
 });
 
-test('each feature card opens its page, which says what it needs and links to its guide', async ({ page }) => {
+test('each feature card opens its page, which says what it does once, what it needs, and links to its guide', async ({
+  page,
+}) => {
   const built = await builtCards(page);
   const features = built.all.filter((c) => c.guide);
   expect(features.length, 'the catalog has released features').toBeGreaterThan(0);
@@ -127,8 +129,10 @@ test('each feature card opens its page, which says what it needs and links to it
     expect(card.url).toBe(`/features/${card.slug}/`);
     await page.goto(card.url!);
     await expect(page.locator('h1')).toHaveText(card.title);
-    await expect(page.locator('[data-feature-pitch]')).toHaveText(card.pitch);
-    await expect(page.locator('[data-feature-intro]')).toHaveCount(card.intro ? 1 : 0);
+    // The page leads with the opening paragraph, and shows the pitch only when there is none, so it
+    // never says what the feature does twice.
+    await expect(page.locator('[data-feature-lead]')).toHaveText((card.intro || card.pitch).replaceAll('**', ''));
+    if (card.intro) await expect(page.getByText(card.pitch, { exact: true })).toHaveCount(0);
     await expect(page.locator('[data-feature-needs] > li')).toHaveText((card.pageNeeds ?? []).map((n) => n.text));
     await expect(page.locator('[data-feature-guide]')).toHaveAttribute('href', card.guide!);
     await expect(page.locator('#install-card').getByRole('link', { name: 'Install' })).toHaveAttribute(
