@@ -169,14 +169,18 @@ export function newIn(f: CatalogFeature, now: Date): string | undefined {
 /** A feature's page on this site. */
 export const featurePageUrl = (slug: string): string => `/features/${slug}/`;
 
-/** What a feature's page lists under "What you need": the Roku, the server, then any plugin. */
+/** What a feature's page lists under "What you need": the Roku, the server, any plugin, then what an
+ * HTTPS server needs beyond that. */
 export function pageRequirements(f: CatalogFeature, app: CatalogApp): Requirement[] {
   const lines: Requirement[] = [];
   if (app.rokuOsFloor) lines.push({ text: `A Roku on Roku OS ${app.rokuOsFloor} or later` });
   const server = compareVersions(f.server, app.serverFloor) > 0 ? f.server : app.serverFloor;
   lines.push({ text: `A Jellyfin server, version ${shortVersion(server)} or later` });
+  if (f.plugins.length > 0) {
+    lines.push({ text: `The ${f.plugins.join(' or ')} plugin on your server`, href: PLUGINS_DOCS_URL });
+  }
   const { needsDetail } = requirements(f, app);
-  return [...lines, ...needsDetail.filter((n) => !n.text.startsWith('Needs Jellyfin '))];
+  return [...lines, ...needsDetail.filter((n) => n.text.startsWith('On HTTPS servers'))];
 }
 
 /** One bold-or-plain run of an intro. */

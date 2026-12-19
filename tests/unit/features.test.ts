@@ -323,7 +323,7 @@ test('a feature page names the Roku, the server and any plugin it needs', () => 
     [
       'A Roku on Roku OS 15.1 or later',
       'A Jellyfin server, version 10.9 or later',
-      'Needs a server plugin: Intro Skipper',
+      'The Intro Skipper plugin on your server',
     ]
   );
   const noFloor = { languages: 98, themes: 9, serverFloor: '10.7.0' };
