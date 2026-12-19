@@ -169,11 +169,13 @@ export function newIn(f: CatalogFeature, now: Date): string | undefined {
 /** A feature's page on this site. */
 export const featurePageUrl = (slug: string): string => `/features/${slug}/`;
 
-/** What a feature's page lists under "What you need": the Roku, the server, any plugin, then what an
- * HTTPS server needs beyond that. */
+/** What a feature's page lists under "What you need": the Roku OS floor, which holds for every
+ * feature, then the guide's own list. A catalog from before the guides had that list gets the
+ * lines this site can work out: the server, any plugin, and what an HTTPS server needs. */
 export function pageRequirements(f: CatalogFeature, app: CatalogApp): Requirement[] {
   const lines: Requirement[] = [];
   if (app.rokuOsFloor) lines.push({ text: `A Roku on Roku OS ${app.rokuOsFloor} or later` });
+  if (f.needs.length > 0) return [...lines, ...f.needs.map((text) => ({ text }))];
   const server = compareVersions(f.server, app.serverFloor) > 0 ? f.server : app.serverFloor;
   lines.push({ text: `A Jellyfin server, version ${shortVersion(server)} or later` });
   if (f.plugins.length > 0) {

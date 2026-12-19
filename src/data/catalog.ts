@@ -34,6 +34,9 @@ export interface CatalogFeature {
   intro: string | null;
   /** The gallery screens that show it (jellyrock/screenshots names), in the guide's order. */
   screenshots: string[];
+  /** What it needs, as its guide's What you need list says: plain text, one need each. Not in every
+   * catalog yet. */
+  needs: string[];
   /** A version, or `unreleased`. */
   since: string;
   /** The day `since` was released (`YYYY-MM-DD`). Not in every catalog yet. */
@@ -124,6 +127,9 @@ function parseFeature(raw: unknown, i: number): CatalogFeature {
   if (raw.intro !== undefined && raw.intro !== null && typeof raw.intro !== 'string') {
     throw new CatalogError(`${at}: \`intro\` is neither null nor a string`);
   }
+  if (raw.needs !== undefined && !isStringList(raw.needs)) {
+    throw new CatalogError(`${at}: \`needs\` is not a list of needs`);
+  }
   if (raw.screenshots !== undefined && !isStringList(raw.screenshots)) {
     throw new CatalogError(`${at}: \`screenshots\` is not a list of screen names`);
   }
@@ -138,6 +144,7 @@ function parseFeature(raw: unknown, i: number): CatalogFeature {
     pitch: requireString(raw, 'pitch', at),
     intro: (raw.intro as string | null | undefined) || null,
     screenshots: (raw.screenshots as string[] | undefined) ?? [],
+    needs: (raw.needs as string[] | undefined) ?? [],
     since: requireString(raw, 'since', at),
     sinceDate: sinceDate ?? null,
     server: requireString(raw, 'server', at),

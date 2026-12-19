@@ -34,6 +34,7 @@ function feature(slug: string, extra: Partial<CatalogFeature> = {}): CatalogFeat
     pitch: `Pitch of ${slug}.`,
     intro: null,
     screenshots: [],
+    needs: [],
     since: '1.0.0',
     sinceDate: '2025-08-24',
     server: '10.7.0',
@@ -280,11 +281,12 @@ test('a catalog without intro, screenshots or rokuOsFloor still parses', () => {
   const c = catalog([feature('a')]);
   const raw = {
     ...c,
-    features: c.features.map(({ intro: _intro, screenshots: _shots, ...f }) => f),
+    features: c.features.map(({ intro: _intro, screenshots: _shots, needs: _needs, ...f }) => f),
   };
   const parsed = parseCatalog(JSON.stringify(raw));
   assert.equal(parsed.features[0].intro, null);
   assert.deepEqual(parsed.features[0].screenshots, []);
+  assert.deepEqual(parsed.features[0].needs, []);
   assert.equal(parsed.app.rokuOsFloor, undefined);
 });
 
@@ -331,6 +333,21 @@ test('a feature page names the Roku, the server and any plugin it needs', () => 
     pageRequirements(feature('a'), noFloor).map((n) => n.text),
     ['A Jellyfin server, version 10.7 or later']
   );
+});
+
+test("a feature page lists the Roku OS floor, then the guide's own needs when the catalog has them", () => {
+  const app = { languages: 98, themes: 9, serverFloor: '10.7.0', rokuOsFloor: '15.1' };
+  const hdr = feature('hdr', { server: '10.9.0', plugins: ['X'], needs: ['A Roku that plays 4K video', 'An HDR TV'] });
+  assert.deepEqual(
+    pageRequirements(hdr, app).map((n) => n.text),
+    ['A Roku on Roku OS 15.1 or later', 'A Roku that plays 4K video', 'An HDR TV']
+  );
+});
+
+test('a catalog with a malformed needs list fails', () => {
+  const c = catalog([feature('a')]);
+  const text = JSON.stringify({ ...c, features: [{ ...c.features[0], needs: 'A remote' }] });
+  assert.throws(() => parseCatalog(text), /`needs` is not a list of needs/);
 });
 
 test('an intro splits into bold and plain runs, and an unpaired mark stays as written', () => {
