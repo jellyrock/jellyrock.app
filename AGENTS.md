@@ -33,7 +33,7 @@ decision, followup
 
 ### Agent paths
 
-`docs/cursor.md`
+none
 
 ### Docs check
 
@@ -45,7 +45,7 @@ none
 - `npm run check`: the floor before every commit (astro check, eslint, `prettier --check`, unit tests). CI runs the same script. When it fails, run `npm run fix`, then `npm run check` again.
 - `npm run build && npm run build:visual && npm test`: the browser tests (needs Docker). Run them after a change that can affect what a page renders.
 - `npm run build:visual && npm run test:visual:update`: only after a deliberate visual change whose diff you confirmed. Never generate baselines with a local browser.
-- Never run `prettier -w` on the shared skills, rules, `docs/cursor.md` or `.markdownlint-cli2.jsonc`: `.prettierignore` keeps them byte-identical to their upstream copies.
+- Never run `prettier -w` on the shared skills, rules or `.markdownlint-cli2.jsonc`: `.prettierignore` keeps them byte-identical to their upstream copies.
 
 ### Plan path
 
